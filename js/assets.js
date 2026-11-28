@@ -17,6 +17,8 @@ window.LR_ASSETS = [
   "art/slot_troops.png",
   "art/slot_war_engine.png",
   "art/slot_warlord.png",
+  "art/vox_off.png",
+  "art/vox_on.png",
   "news_scroll.png"];
 window.LR_LIB = [
   "00_rulebook.idx.gz",
