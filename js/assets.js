@@ -1,7 +1,9 @@
 window.LR_ASSETS = [
   "art/candle.png",
   "art/candle_stand.png",
+  "art/chat.png",
   "art/servoskull.png",
+  "art/servoskull_ny.png",
   "art/slot_armour.png",
   "art/slot_command.png",
   "art/slot_elites.png",
