@@ -1,14 +1,15 @@
-// Каталоги BSData (Horus Heresy 3rd): качаются с GitHub, кешируются в IndexedDB,
+// Каталоги BSData (Horus Heresy 3rd / Warhammer 40,000 11th): качаются с GitHub, кешируются в IndexedDB,
 // отдаются подложке строками (window.LRDATA). Логика как в MVP: web/js/app.js + store.js.
 (function () {
   // BSData/horus-heresy-3rd-edition удалён по DMCA (12.11.2026): берём зеркала по очереди
-  var MIRRORS = ['m455954/horus-heresy-3rd-edition', 'speculation-is-fun/Horus-Heresy-3rd-edition-data'];
+  var is40k = localStorage.getItem('liber:game_system') === 'wh40k';
+  var MIRRORS = is40k ? ['Guil-Lima/wh40k-11e', 'momper14/wh40k-11e', 'LeonisAstra/wh40k-11e'] : ['m455954/horus-heresy-3rd-edition', 'speculation-is-fun/Horus-Heresy-3rd-edition-data'];
   var SKIP = { 'books.json': 1, 'package.json': 1 };
-  var SYSTEM = 'Horus Heresy 3rd Edition.json';
+  var SYSTEM = is40k ? 'Warhammer 40,000.json' : 'Horus Heresy 3rd Edition.json';
 
   function db() {
     return new Promise(function (ok, err) {
-      var rq = indexedDB.open('liber-full', 1);
+      var rq = indexedDB.open(is40k ? 'liber-full-40k' : 'liber-full', 1);
       rq.onupgradeneeded = function () { rq.result.createObjectStore('files'); };
       rq.onsuccess = function () { ok(rq.result); };
       rq.onerror = function () { err(rq.error); };
@@ -18,12 +19,13 @@
     return db().then(function (d) {
       return new Promise(function (ok, err) {
         var t = d.transaction('files', mode), r = fn(t.objectStore('files'));
-        t.oncomplete = function () { ok(r.result); };
-        t.onerror = function () { err(t.error); };
+        t.oncomplete = function () { d.close(); ok(r.result); };
+        t.onabort = function () { d.close(); err(t.error); };
       });
     });
   }
   var get = function (k) { return idb('readonly', function (s) { return s.get(k); }); };
+  var has = function (k) { return idb('readonly', function (s) { return s.count(k); }); };
   var put = function (k, v) { return idb('readwrite', function (s) { return s.put(v, k); }); };
   function status(t) { var el = document.getElementById('boot'); if (el) el.textContent = t; }
 
@@ -55,7 +57,7 @@
         var done = 0;
         var todo = [];
         return Promise.all(items.map(function (it) {
-          return get(it.name).then(function (txt) { if (txt === undefined || meta.sha[it.name] !== it.sha) todo.push(it); });
+          return has(it.name).then(function (present) { if (!present || meta.sha[it.name] !== it.sha) todo.push(it); });
         })).then(function () {
           var chunks = [];
           for (var i = 0; i < todo.length; i += 6) chunks.push(todo.slice(i, i + 6));

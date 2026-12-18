@@ -1,0 +1,501 @@
+# Horus Heresy 3rd Edition. Reference base sizes in millimetres.
+# Ruleset names matched to HH3 BSData. Values are reference sizes for models.
+# Daemon base guidance: https://assets.warhammer-community.com/eng_sept25_thehorusheresy_legacies_daemons-saw5gpveno-3n1zdm6sqf.pdf#page=3
+
+# https://www.chaosbunker.de/en/2024/08/10/review-horus-heresy-mechanicum-castellax-battle-automata/
+Castellax Infernus Maniple	*	60
+
+# https://assets.warhammer-community.com/eng_30-10_thehorusheresy_aod_legacies-rosvjdnd1o-gqos8xkdx7.pdf#page=79
+Cataphractii Terminator Deathwing Companions	*	40
+
+# https://wahapedia.ru/heresy3/factions/cults-abominatio/
+Infernus Abomination	*	32
+
+# https://assets.warhammer-community.com/eng_07-01_warhammer_40000_core_rules_chapter_approved_tournament-companion-sqc1af88bj-vzxhp9xmid.pdf#page=2
+Adjutorum Sodality	Blade Champion	40
+
+# https://assets.warhammer-community.com/eng_07-01_warhammer_40000_core_rules_chapter_approved_tournament-companion-sqc1af88bj-vzxhp9xmid.pdf#page=25
+Ascendant Lord of Tzeench	*	60
+Ascendant Lord of Tzeentch	*	60
+Daemonettes	*	25
+Flamers of Tzeench	Exalted Flamer of Tzeench	75×42
+Flamers of Tzeench	Flamer of Tzeench	32
+Flamers of Tzeentch	Exalted Flamer of Tzeentch	75×42
+Flamers of Tzeentch	Flamer of Tzeentch	32
+Horrors of Tzeench	Blue Horror (after Infernal Mitosis)	25
+Horrors of Tzeench	Pink Horror	32
+Horrors of Tzeentch	Blue Horror (after Infernal Mitosis)	25
+Horrors of Tzeentch	Pink Horror	32
+Keeper of Secrets	*	100
+Lord of Change	*	100
+Slaaneshi Fiends	*	75×42
+Slaaneshi Seekers	*	60×35.5
+
+# https://wahapedia.ru/heresy3/factions/daemons-of-the-ruinstorm/datasheets.html
+Cor'bax Utterblight	*	120×92
+Ka'bandha	*	170×109
+Ruinstorm Daemon Beasts	*	50
+Ruinstorm Daemon Behemoth	*	130
+Ruinstorm Daemon Brutes	*	50
+Ruinstorm Daemon Harbinger	*	32–60
+Ruinstorm Daemon Hierarch	*	50–60
+Ruinstorm Daemon Sovereign	*	100–130
+Ruinstorm Daemon Swarms	*	40
+Ruinstorm Greater Daemon Beast	*	60–80
+Ruinstorm Lesser Daemons	*	25–32
+Samus	*	130
+
+# https://wahapedia.ru/heresy3/factions/forces-of-the-taghmata/Archmagos-Draykavac
+Archmagos Draykavac	*	40 / 60
+
+# https://wahapedia.ru/heresy3/factions/forces-of-the-emperor/datasheets.html
+Adamus Assassin	*	32
+Adrasite Guard Sodality	*	40
+Anathema Cadre	*	32
+Aquilon Terminator Sodality	*	50
+Ares Gunship	*	160
+Caladius Grav-Tank	*	170×109
+Callidus Assassin	*	32
+Constantin Valdor	*	40
+Contemptor-Achillus Dreadnought	*	60
+Contemptor-Galatus Dreadnought	*	60
+Coronus Grav-Carrier	*	170×109
+Culexus Assassin	*	32
+Custodian Guard Sodality	*	40
+Eversor Assassin	*	32
+Jenetia Krole	*	32
+Kharon Pattern Acquisitor	*	170×109
+Knight-Centura	*	32
+Orion Assault Dropship	*	160
+Pallas Grav-Attack	*	105×70
+Pyrithite Guard Sodality	*	40
+Sagittarum Guard Sodality	*	40
+Sentinel Guard Sodality	*	40
+Shield Captain	*	40
+Telemon Heavy Dreadnought	*	100
+Tribune	*	40
+Vanus Infocyte Assassin	*	32
+Venatari Sodality	*	40
+Venenum Assassin	*	32
+Vindicare Assassin	*	32
+
+# https://wahapedia.ru/heresy3/factions/forces-of-the-taghmata/datasheets.html
+Anacharis Scoria	*	80
+Archmagos	*	40
+Archmagos on Abeyant	*	60
+Arcuitor Magisterium	*	32
+Arlatax Battle Maniple	*	50
+Armiger Moirax	*	100
+Castellax Battle Maniple	*	60
+Castellax Destructor Maniple	*	60
+Decimator	*	60
+Domitar Battle Maniple	*	60
+Echidnax Servo Maniple	*	25
+Kytan Daemon Engine	*	170×109
+Magos	*	40
+Magos on Abeyant	*	60
+Myrmidon Destructor Host	*	40
+Myrmidon Secutor Host	*	40
+Scyllax Guardian Maniple	*	32
+Tech-Priest	*	32
+Tech-Thrall Covenant	*	25
+Thallax Cohort	*	40
+Thanatar Siege Maniple	*	120×92
+Ursarax Cohort	*	40
+Vorax Attack Maniple	*	60
+Vultarax Stratos Squadron	*	100
+
+# https://www.cardhaus.com/warhammer-40k-adeptus-custodes-gyrfalcon-jetbike-sodality/
+Gyrfalcon Jetbike Sodality	*	90×52
+
+# https://wahapedia.ru/heresy3/factions/legio-titanicus/datasheets.html
+Secutarii Axiarch	*	32
+Secutarii Cohort	*	25
+
+# https://wahapedia.ru/heresy3/factions/legiones-astartes/datasheets.html
+'Little' Horus Aximand	*	32
+'Little' Horus Aximand 	*	32
+Adherents Squad	*	32
+Ahzek Ahriman	*	32
+Alexis Polux	*	32
+Alpharius	*	40
+Ammitara Occult Intercession Cabal	*	32
+Angron	*	40
+Angron Transfigured	*	100
+Apothecary	*	32
+Argel Tal	*	40
+Armillus Dynat	*	32
+Armistos	*	32
+Ashen Circle	*	32
+Assault Squad	*	32
+Aster Chrone	*	32
+Atramentar Flay-clade	*	40
+Attack Bike Squadron	*	75×25
+Augur Command and Control Squad	*	32
+Breacher Squad	*	32
+Calas Typhon	*	40
+Camba Diaz	*	32
+Captain Lucius	*	32
+Cassian Dracos Reborn	*	60
+Castellax-Achea Automata	*	60
+Caster of Runes	*	32
+Caster Of Runes In Terminator Armour	*	40
+Caster Of Runes With Jump Pack	*	32
+Castra Ferrum Dreadnought	*	60
+Cataphractii Terminator Command Squad	*	40
+Cataphractii Terminator Squad	*	40
+Centurion	*	32
+Centurion Command Squad	*	32
+Centurion in Saturnine Terminator Armour	*	40
+Centurion in Terminator Armour	*	40
+Chaplain	*	32
+Chaplain In Terminator Armour	*	40
+Chaplain With Jump Pack	*	32
+Chapter Master Raldoron	*	32
+Chieftain Squad	*	32
+Contekar Terminator Squad	*	40
+Contemptor Dreadnought	*	60
+Contemptor-Incaendius Dreadnought	*	60
+Contemptor-Osiron Dreadnought	*	60
+Corswain	*	32
+Corvus Corax	*	40
+Crimson Paladins	*	40
+Dark Emissary In Terminator Armour	*	40
+Dark Emmissary	*	32
+Dark Fury Squad	*	32
+Dark Sons of Death	*	32
+Dawnbreaker Cohort	*	32
+Deathshroud Terminator Squad	*	40
+Deathsworn Pack	*	32
+Deathwing Companion Detachment	*	32
+Delegatus	*	32
+Delegatus In Terminator Armour	*	40
+Deliverers Squad	*	40
+Deredeo Dreadnought	*	80
+Despoiler Squad	*	32
+Destroyer Assault Squad	*	32
+Diabolist	*	32
+Diabolist In Terminator Armour	*	40
+Dominion Zephon	*	32
+Dreadclaw Drop Pod	*	120×92
+Dreadwing Interemptor Squad	*	32
+Ebon Keshig	*	40
+Effrit Disruption Cadre	*	32
+Endryd Haar	*	32
+Erebus	*	32
+Esoterist	*	32
+Esoterist In Terminator Armour	*	40
+Esoterist With Jump Pack	*	32
+Evander Garrius	*	40
+Excindio Battle-automata	*	60
+Exodus	*	32
+Ezekyle Abaddon	*	40
+Fafnir Rann	*	32
+Falcon's Claws	*	32
+Fenrisian Wolf Pack	*	40
+Ferrus Manus	*	40
+Fire Raptor	*	120×92
+Firedrake Terminator Squad	*	40
+Firewing Enigmatus Cabal	*	32
+Forge Lord	*	32
+Forge Lord In Terminator Armour	*	40
+Fulgrim	*	40
+Fulgrim Transfigured	*	100
+Fulmentarus Terminator Squad	*	40
+Gal Vorbak	*	40
+Garviel Loken	*	32
+Geigor Fell-Hand	*	32
+Golden Keshig	*	60
+Gorgon Terminator Squad	*	40
+Grave Warden Terminator Squad	*	40
+Grey Slayer Pack	*	32
+Headhunter Kill Team	*	32
+Heavy Support Squad	*	32
+Herald	*	32
+Herald In Terminator Armour	*	40
+Herald With Jump Pack	*	32
+Hibou Khan	*	32
+Honoured Telemechrus	*	60
+Horus Ascended	*	50
+Horus Lupercal	*	40
+Huscarl Terminator Retinue	*	40
+Hvarl Red-Blade	*	40
+Indomitus Terminator Squad	*	40
+Inductii Squad	*	32
+Inner Circle Knights Cenobium	*	40
+Inner Circle Knights Cenobium – Order of the Broken Claws	*	40
+Invictus Suzerain Squad	*	32
+Iron Circle Maniple	*	60
+Iron Father	*	40
+Iron Father In Artificer Armour	*	40
+Iron Havocs	*	40
+Jaghatai Khan	*	40
+Javelin Speeder Squadron	*	60
+Jorlund Hunter Pack	*	32
+Justaerin Terminator Squad	*	40
+Kaedes Nex	*	32
+Kakophoni Squad	*	32
+Kharn the Bloody	*	32
+Kharybdis Assault Claw	*	120×92
+Khenetai Occult Cabal	*	32
+Konrad Curze	*	40
+Kor Phaeron	*	40
+Kor Phaeron 	*	40
+Kyzagan Assault Speeder	*	60
+Land Speeder Squadron	*	60
+Legion Champion	*	32
+Legion Champion In Terminator Armour	*	40
+Legion Champion With Jump Pack	*	32
+Leman Russ	*	40
+Lernaean Terminator Squad	*	40
+Leviathan Dreadnought	*	80
+Librarian	*	32
+Librarian In Terminator Armour	*	40
+Librarian With Jump Pack	*	32
+Lion El'Johnson	*	40
+Locutarus Storm Squad	*	32
+Lord Commander Eidolon	*	32
+Lorgar Aurelian	*	40
+Lotara Sarrin	*	28
+Magistus Amon	*	32
+Magnus the Red	*	40
+Maloghurst the Twisted	*	40
+Marduk Sedras	*	40
+Master of Descent	*	32
+Master of Signals	*	32
+Master Of Signals With Jump Pack	*	32
+Medusan Immortals Squad	*	32
+Mhara Gal Dreadnought	*	60
+Mor Deythan Squad	*	32
+Moritat	*	32
+Moritat Mortalis	*	32
+Morlock Terminator Squad	*	40
+Mortalis Destroyer Squad	*	32
+Mortarion	*	40
+Mortificator	*	32
+Mortificator In Terminator Armour	*	40
+Mortus Poisoner Squad	*	32
+Mounted Caster Of Runes	Caster of Runes on Scimitar Jetbike	60
+Mounted Caster Of Runes	Outrider Caster of Runes	75×25
+Mounted Centurion	Centurion on Scimitar Jetbike	60
+Mounted Centurion	Outrider Centurion	75×25
+Mounted Chaplain	Chaplain on Scimitar Jetbike	60
+Mounted Chaplain	Outrider Chaplain	75×25
+Mounted Delegatus	Delegatus on Scimitar Jetbike	60
+Mounted Delegatus	Outrider Delegatus	75×25
+Mounted Diabolist	Diabolist on Scimitar Jetbike	60
+Mounted Diabolist	Outrider Diabolist	75×25
+Mounted Esoterist	Esoterist on Scimitar Jetbike	60
+Mounted Esoterist	Outrider Esoterist	75×25
+Mounted Forge Lord	Forge Lord on Scimitar Jetbike	60
+Mounted Forge Lord	Outrider Forge Lord	75×25
+Mounted Herald	Herald on Scimitar Jetbike	60
+Mounted Herald	Outrider Herald	75×25
+Mounted Legion Champion	Legion Champion on Scimitar Jetbike	60
+Mounted Legion Champion	Outrider Legion Champion	75×25
+Mounted Librarian	Librarian on Scimitar Jetbike	60
+Mounted Librarian	Outrider Librarian	75×25
+Mounted Master Of Signals	Master of Signals on Scimitar Jetbike	60
+Mounted Master Of Signals	Outrider Master of Signals	75×25
+Mounted Praetor	Outrider Praetor	75×25
+Mounted Praetor	Praetor on Scimitar Jetbike	60
+Mounted Primus Medicae	Outrider Primus Medicae	75×25
+Mounted Primus Medicae	Primus Medicae on Scimitar Jetbike	60
+Mounted Siege Breaker	Outrider Siege Breaker	75×25
+Mounted Siege Breaker	Siege Breaker on Scimitar Jetbike	60
+Mounted Speaker Of The Dead	Outrider Speaker of the Dead	75×25
+Mounted Stormseer	Outrider Stormseer	75×25
+Mounted Stormseer	Stormseer on Scimitar Jetbike	60
+Nathaniel Garro	*	32
+Nemesis Destroyer Squad	*	32
+Night Raptor Squad	*	32
+Numerologist Cabal	*	32
+Nârik Dreygur	*	40
+Ofanim Court	*	32
+Ofanim Court With Jump Packs	*	32
+Optae	*	32
+Outrider Praetorian Command Squad	*	75×25
+Outrider Squadron	*	75×25
+Overseer	*	32
+Palatine Blade Aquilae Squad	*	32
+Palatine Blade Squad	*	32
+Pathfinder	*	32
+Perturabo	*	40
+Phalanx Warder-Squad	*	32
+Phoenix Terminator Squad	*	40
+Phraetus Anointed Conclave	*	40
+Praetor in Saturnine Terminator Armour	*	50
+Praetor in Terminator Armour	*	40
+Praetorian Breacher Squad	*	32
+Praetorian Command Squad	*	32
+Praetorian Command Squad On Scimitar Jetbikes	*	60
+Praetorian Command Squad with Jump Packs	*	32
+Praevian	*	32
+Primus Medicae	*	32
+Primus Medicae In Terminator Armour	*	40
+Procurators	*	32
+Prosperine Sorcerer	*	32
+Pyroclast Squad	*	32
+Qin Xa	*	40
+Rampager Squad	*	32
+Reaver Aggressor Squad	*	32
+Reaver Attack Squad	*	32
+Reconnaissance Squad	*	32
+Red Butchers	*	40
+Red Hand Destroyer Assault Squad	*	32
+Red Hand Destroyer Mortalis Squad	*	32
+Remus Ventanus	*	32
+Roboute Guilliman	*	40
+Rogal Dorn	*	40
+Rylanor The Unyielding	*	60
+Saboteur	*	32
+Sanguinary Guard	*	40
+Sanguinius	*	40
+Saturnine Dreadnought	*	100
+Saturnine Terminator Command Squad	*	40
+Saturnine Terminator Squad	*	50
+Saul Tarvitz	*	32
+Scimitar Jetbike Squadron	*	60
+Scout Squad	*	32
+Seeker Squad	*	32
+Sekhmet Terminator Cabal	*	40
+Sevatar	*	32
+Shadrak Meduson	*	32
+Siege Breaker	*	32
+Siege Breaker In Terminator Armour	*	40
+Siege Breaker With Jump Pack	*	32
+Sigismund	*	32
+Speaker Of The Dead	*	40
+Speaker Of The Dead In Terminator Armour	*	40
+Storm Eagle	*	120×92
+Stormseer	*	32
+Stormseer in Terminator Armour	*	40
+Stormseer with Jump Pack	*	32
+Sun Killer Squad	*	32
+Tactical Squad	*	32
+Tactical Support Squad	*	32
+Tartaros Terminator Command Squad	*	40
+Tartaros Terminator Deathwing Companions	*	40
+Tartaros Terminator Siege Squad	*	40
+Tartaros Terminator Squad	*	40
+Techmarine	*	32
+Templar Brethren	*	32
+Terror Squad	*	32
+The Angel's Tears	*	32
+Tybalt Marr	*	32
+Tylos Rubio	*	32
+Tyrant Siege Terminator Squad	*	40
+Varagyr Wolf Guard Terminators	*	40
+Veteran Assault Squad	*	32
+Veteran Breacher Squad	*	32
+Veteran Heavy Support Squad	*	32
+Veteran Tactical Squad	*	32
+Vheren Ashurhaddon	*	32
+Vigilator	*	32
+Vulkan	*	40
+Warmonger	*	32
+Warmonger In Terminator Armour	*	40
+Warsmith	*	40
+Warsmith In Artificer Armour	*	40
+Wolf-kin of Russ	*	90×52
+Xiphon Interceptor	*	120×92
+Zardu Layak	Anakatis Kul	40
+Zardu Layak	Zardu Layak	32
+Zardu Layak	Zardu Layak 	32
+
+# https://theguardtower.com/products/praetor-w-power-sword-horus-heresy-gw-31-24 ; https://wahapedia.ru/heresy3/factions/legiones-astartes/Praetor
+Praetor	*	32 / 40
+
+# https://wahapedia.ru/heresy3/factions/questoris-familia/datasheets.html
+Armiger Helverin	*	100
+Armiger Warglaive	*	100
+Cerastus Knight Acheron	*	170×109
+Cerastus Knight Atrapos	*	170×109
+Cerastus Knight Castigator	*	170×109
+Cerastus Knight Lancer	*	170×109
+Knight Questoris	*	170×109
+Questoris Knight Magaera	*	170×109
+Questoris Knight Styrix	*	170×109
+
+# https://taleofpainters.com/2025/06/review-horus-heresy-tarantulas-rapier-batteries/
+Rapier Battery	Legionary	32
+Rapier Battery	Legionary  (Master Sergeant)	32
+Rapier Battery	Legionary  (Petty Warlord)	32
+Rapier Battery	Legionary (Master Sergeant)	32
+Rapier Battery	Legionary (Petty Warlord)	32
+Rapier Battery	Rapier Carrier	60
+
+# https://assets.warhammer-community.com/eng_sept25_thehorusheresy_legacies_daemons-saw5gpveno-3n1zdm6sqf.pdf#page=3
+Ruinstorm Daemon Harriers	*	60 / 90×52
+Ruinstorm Daemon Riders	*	60 / 90×52
+
+# https://assets.warhammer-community.com/eng_24-09_aos_core_rules_battle_profiles_and_rules_updates_september_2025-fjrsbz5oll-rxddil82hp.pdf#page=26
+Screamers of Tzeench	*	32
+Screamers of Tzeentch	*	32
+
+# https://wahapedia.ru/heresy3/factions/skitarii-conclaves/
+Bonepicker Host	*	25
+Skitarii Battle-Pilgrym Marshal	*	32
+
+# https://www.elementgames.co.uk/games-workshop/horus-heresy-miniatures/mechanicum-skitarii-battle-pilgrym-corpus
+Skitarii Battle-Pilgrym Corpus	*	28.5
+
+# https://wahapedia.ru/heresy3/factions/solar-auxilia/datasheets.html
+Aethon Heavy Sentinel Squadron	*	80
+Artillery Command Section	*	25
+Arvus Lighter	*	120×92
+Charonite Ogryn Section	*	40
+Companion Section	*	25
+Davinite Lodge Priest	*	32
+Expeditionary Navigator	*	32
+Hermes Command Section	*	60
+Hermes Light Sentinel Squadron	*	60
+Hermes Veletaris Squadron	*	60
+Lasrifle Section	*	25
+Legatine Command Section	*	25
+Line Command Section	*	25
+Primaris-Lightning Strike Fighter	*	120×92
+Rapier Section	Rapier Carrier	60
+Rapier Section	Rapier Gunner	32
+Rapier Section	Rapier Gunner (Master Sergeant)	32
+Surgeon-Primus Aevos Jovan	*	25
+Tactical Command Section	*	25
+Thunderbolt Heavy Fighter	*	120×92
+Veletaris Command Section	*	25
+Veletaris Storm Section	*	25
+Veletaris Vanguard Section	*	25
+
+# https://wahapedia.ru/heresy3/factions/the-imperialis-militia/datasheets.html
+All-Terrain Patrol	Militia Quad	60
+All-Terrain Patrol	Militia Trike	60×35
+Beastmaster Troop	Militia Caiman	40
+Beastmaster Troop	Militia Felidae	25
+Beastmaster Troop	Militia Handler	25
+Beastmaster Troop	Militia Mastiff	25
+Beastmaster Troop	Militia Raptor	25
+Cavalry Troop	*	75×42
+Command Troop	*	25
+Discipline Master Cadre	Discipline Master	25
+Discipline Master Cadre	Mounted Discipline Master	60×35
+Discipline Master Cadre	Paragon Discipline Master	25
+Discipline Master Cadre	Paragon Mounted Discipline Master	60×35
+Fire Support Troop	*	50
+Force Commander	Force Commander	25
+Grenadier Troop	*	25
+Heavy Ordnance Battery	Gun Carriage	100
+Heavy Ordnance Battery	Militia Gunner	25
+Infantry Troop	*	25
+Levy Troop	*	25
+Militia Arvus Lighter	*	120×92
+Militia Medicae	*	25
+Militia Scout Rover	Militia Ridgerunner	120×92
+Militia Thunderbolt Heavy Fighter	*	120×92
+Mounted Command Troop	*	60×35
+Ogryn Brute Troop	*	40
+Rapier Troop	Militia Gunner	25
+Reconnaissance Troop	*	25
+Rogue Psyker	*	25
+Sentinel Patrol	*	80
+
+# https://www.elementgames.co.uk/wargames-and-miniatures/wargames-and-miniatures-by-manufacturer/games-workshop/horus-heresy-miniatures/horus-heresy-solar-auxilia-veletaris-storm-section
+Veletaris Raider Section	*	25

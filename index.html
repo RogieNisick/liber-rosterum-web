@@ -65,14 +65,14 @@
   };
 </script>
 <div id="boot" style="position:fixed;left:0;right:0;top:45%;text-align:center;color:#C9A55A;font:16px sans-serif;padding:0 16px;">Загрузка…</div>
-<script src="js/assets.js?v=4.74"></script>
+<script src="js/assets.js?v=4.74.1"></script>
 <script src="js/books.js"></script>
 <script src="js/photos.js"></script>
 <script src="js/feeds.js"></script>
 <script src="js/heraldmap.js"></script>
 <script src="js/herald.js"></script>
-<script src="js/engine.js?v=4.74"></script>
-<script src="js/bsdata.js"></script>
+<script src="js/engine.js?v=4.74.1"></script>
+<script src="js/bsdata.js?v=4.74.1"></script>
 <script>
 (function () {
   // Подложка android.* рисует на этом холсте (см. full/NOTES.md)
@@ -180,6 +180,7 @@
     var el = document.getElementById('boot');
     if (el) el.style.display = 'none';
     if (window.lrStart) window.lrStart();
+    if (window.LRDATA) window.LRDATA.system = null;
   });
 })();
 // ?diag — замеры экрана поверх интерфейса: понять, почему что-то не так на конкретном телефоне
@@ -188,9 +189,15 @@ if (/[?&]diag/.test(location.search)) {
     var box = document.createElement('div');
     box.style.cssText = 'position:fixed;left:8px;right:8px;top:64px;z-index:9;padding:8px;background:#000c;color:#7f7;font:13px monospace;white-space:pre-wrap;pointer-events:none;';
     document.body.appendChild(box);
+    var frames = 0, last = performance.now();
+    function tick() { frames++; requestAnimationFrame(tick); }
+    requestAnimationFrame(tick);
     setInterval(function () {
+      var now = performance.now(), fps = Math.round(frames * 1000 / (now - last));
+      frames = 0;
+      last = now;
       var c = window.LRCANVAS, v = window.visualViewport, r = c.getBoundingClientRect(), i = window.LRINSET;
-      box.textContent = 'dpr ' + window.devicePixelRatio + '\ncanvas ' + c.width + 'x' + c.height + '\ncss ' + r.width + 'x' + r.height + ' top ' + r.top + ' scrollY ' + window.scrollY +
+      box.textContent = 'rAF ' + fps + ' Hz · dpr ' + window.devicePixelRatio + '\ncanvas ' + c.width + 'x' + c.height + '\ncss ' + r.width + 'x' + r.height + ' top ' + r.top + ' scrollY ' + window.scrollY +
         '\ninner ' + window.innerWidth + 'x' + window.innerHeight + '\nvv ' + (v ? v.width + 'x' + v.height + ' scale ' + v.scale : '-') +
         '\ninset ' + i.top + ' ' + i.bottom + '\nstandalone ' + (window.navigator.standalone === true);
     }, 500);

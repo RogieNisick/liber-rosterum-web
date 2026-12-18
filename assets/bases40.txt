@@ -1,0 +1,1034 @@
+# Warhammer 40,000 Event Companion, Base Size Guide (October 2026) https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page=54
+# Citadel Flying Bases: small 32 and large 60. https://www.elementgames.co.uk/games-workshop/bases/citadel-bases/small-flying-bases https://elementgames.co.uk/games-workshop/bases/large-flying-bases
+Abaddon the Despoiler	*	60
+Aberrants	*	32
+Abominant	*	40
+Accursed Cultists	Mutant	25
+Accursed Cultists	Torment	40
+Achilles Ridgerunners	*	120×92
+Acolyte Hybrids with Autopistols	*	32
+Acolyte Hybrids with Hand Flamers	*	32
+Acolyte Iconward	*	32
+Adrax Agatone	*	40
+Aestred Thurga and Agathae Dolan	Aestred Thurga	32
+Aestred Thurga and Agathae Dolan	Agathae Dolan	25
+Aethon Shaan	*	50
+Agamatus Custodians	*	75×42
+Aggressor Squad	*	40
+Ahriman	*	40
+Aleya	*	32
+Allarus Custodians	*	40
+Ancient	*	40
+Ancient in Terminator Armor	*	40
+Angron	*	100
+Annihilation Barge	*	60
+Apothecary	*	40
+Apothecary Biologis	*	40
+Aquila Kill Team	Deathwatch Veteran	32
+Aquila Kill Team	Deathwatch Veteran w/ carbine	32
+Aquila Kill Team	Deathwatch Veteran w/ heavy thunder hammer	32
+Aquila Kill Team	Deathwatch Veteran w/ stalker bolt rifle	32
+Aquila Kill Team	Deathwatch Veteran w/ xenophase blade	32
+Aquila Kill Team	Gravis Veteran	40
+Aquila Kill Team	Gravis Veteran w/ infernus heavy bolter	40
+Aquila Kill Team	Kill Team Sergeant	32
+Aquilon Custodians	*	50
+Archaeopter Fusilave	*	170×109
+Archaeopter Stratoraptor	*	170×109
+Archaeopter Transvector	*	170×109
+Archon	*	32
+Arco-Flagellants	*	25
+Ares Gunship	*	160
+Arjac Rockfist	*	50
+Arkanyst Evaluator	*	32
+Armiger Helverin	*	100
+Armiger Moirax	*	100
+Armiger Warglaive	*	100
+Armoured Sentinels	*	80
+Artillery Team	*	130
+Asmodai	*	50
+Assault Intercessor Squad	*	32
+Assault Intercessors with Jump Packs	*	32
+Astorath	*	40
+Asurmen	*	40
+Atalan Jackals	Atalan Jackal	60×35.5
+Atalan Jackals	Atalan Jackal w/ Atalan power weapon	60×35.5
+Atalan Jackals	Atalan Jackal w/ Grenade launcher	60×35.5
+Atalan Jackals	Atalan Jackal w/ Grenade launcher & power weapon	60×35.5
+Atalan Jackals	Atalan Wolfquad	60
+Attilan Rough Riders	*	60×35.5
+Autarch	*	32
+Autarch Wayleaper	*	32
+Avatar of Khaine	*	80
+Avenger Strike Fighter	*	120×92
+AX-1-0 Tiger Shark	*	160
+Azrael	*	50
+Baharroth	*	40
+Ballistus Dreadnought	*	90
+Bannernob	*	40
+Barbgaunts	*	40
+Battle Sisters Squad	*	32
+Be'lakor	*	100
+Beast Snagga Boyz	*	32
+Beastboss	*	50
+Beastboss on Squigosaur	*	80
+Beasts of Nurgle	*	60
+Belial	*	50
+Belisarius Cawl	*	105×70
+Benefictus	*	32
+Berehk Stornbröw	*	40
+Big Mek	*	50
+Big Mek Dakkarig	*	90
+Big Mek in Mega Armour	*	40
+Big Mek with Shokk Attack Gun	*	40
+Bigboss	*	40
+Biologus Putrifier	*	40
+Biophagus	*	25
+Biovores	*	80
+Bjorn the Fell-Handed	*	60
+Blade Champion	*	40
+Bladeguard Ancient	*	40
+Bladeguard Veteran Squad	*	40
+Blightlord Terminators	*	40
+Blitza-bommer	*	120×92
+Blood Angels Captain	*	40
+Blood Claws	*	32
+Bloodcrushers	*	90×52.5
+Bloodletters	*	32
+Bloodmaster	*	40
+Bloodthirster	*	120×92
+Blue Horrors	*	25
+Boomdakka Snazzwagon	*	150×95
+Boss Snikrot	*	40
+Boyz	Boy	32
+Boyz	Boy w/ Big shoota and close combat weapon	32
+Boyz	Boy w/ Rokkit launcha and close combat weapon	32
+Boyz	Boy w/ Shoota and close combat weapon	32
+Boyz	Boy w/ Slugga and choppa	32
+Breacher Team	*	25
+Breaka Boyz	Boss Nob	40
+Breaka Boyz	Breaka Boy	32
+Breaka Boyz	Breaka Boy w/ Knucklebustas	32
+Breaka Boyz	Breaka Boy w/ Tankhammer	32
+Breaka Boyz	Breaka Boyz	32
+Broadside Battlesuits	*	60
+Broodlord	*	75×42
+Brother-Captain	*	40
+Brotherhood Champion	*	32
+Brotherhood Chaplain	*	40
+Brotherhood Librarian	*	40
+Brotherhood Techmarine	*	32
+Brotherhood Terminator Squad	*	40
+Brutalis Dreadnought	*	90
+Brôkhyr Iron-master	Brôkhyr Iron-master	32
+Brôkhyr Iron-master	E-COG	25
+Brôkhyr Iron-master	Ironkyn Assistant	28.5
+Brôkhyr Thunderkyn	*	40
+Bullgryn Squad	*	40
+Buri Aegnirssen	*	40
+Burna Boyz	*	32
+Burna-bommer	*	120×92
+Burning Chariot	*	120×92
+C'tan Shard of the Deceiver	*	40
+C'tan Shard of the Nightbringer	*	90
+C'tan Shard of the Void Dragon	*	80
+Caanok Var	*	50
+Cadian Castellan	*	28.5
+Cadian Command Squad	*	28.5
+Cadian Heavy Weapons Squad	*	50
+Cadian Recon Squad	*	28.5
+Cadian Shock Troops	*	25
+Cadre Fireblade	*	25
+Caladius Grav-tank	*	170×109
+Callidus Assassin	*	32
+Canis Rex	Canis Rex	170×109
+Canis Rex	Sir Hekhtur	25
+Canoness	*	32
+Canoness with Jump Pack	*	32
+Canoptek Doomstalker	*	90
+Canoptek Macrocytes	*	28.5
+Canoptek Reanimator	*	60
+Canoptek Scarab Swarms	*	40
+Canoptek Spyders	*	60
+Canoptek Tomb Crawlers	*	50
+Canoptek Wraiths	*	50
+Captain	*	40
+Captain in Gravis Armour	*	40
+Captain in Phobos Armour	*	40
+Captain in Terminator Armour	*	50
+Captain Titus	*	40
+Captain with Jump Pack	*	40
+Carnifexes	*	105×70
+Castellan	*	40
+Castellan Crowe	*	40
+Catachan Command Squad	*	25
+Catachan Heavy Weapons Squad	*	60
+Catachan Jungle Fighters	*	25
+Catacomb Command Barge	*	60
+Cato Sicarius	*	40
+Celestian Insidiants	*	32
+Celestian Sacresants	*	32
+Centurion Assault Squad	*	50
+Centurion Devastator Squad	*	50
+Cerastus Knight Acheron	*	170×109
+Cerastus Knight Atrapos	*	170×109
+Cerastus Knight Castigator	*	170×109
+Cerastus Knight Lancer	*	170×109
+Changecaster	*	32
+Chaos Bikers	*	75×42
+Chaos Cerastus Knight Acheron	*	170×109
+Chaos Cerastus Knight Atrapos	*	170×109
+Chaos Cerastus Knight Castigator	*	170×109
+Chaos Cerastus Knight Lancer	*	170×109
+Chaos Lord	*	40
+Chaos Lord in Terminator Armour	*	40
+Chaos Lord with Jump Pack	*	40
+Chaos Questoris Knight Magaera	*	170×109
+Chaos Questoris Knight Styrix	*	170×109
+Chaos Spawn	*	50
+Chaos Terminator Squad	*	40
+Chaos Terminators	*	40
+Chaplain	*	40
+Chaplain Grimaldus	Cenobyte Servitor	28.5
+Chaplain Grimaldus	Chaplain Grimaldus	40
+Chaplain Grimaldus	Grimaldus	40
+Chaplain in Terminator Armour	*	40
+Chaplain on Bike	*	90×52.5
+Chaplain with Jump Pack	*	32
+Chief Librarian Mephiston	*	40
+Chief Librarian Tigurius	*	40
+Chosen	*	32
+Chronomancer	*	40
+Clamavus	*	32
+Commander Dante	*	50
+Commander Farsight	*	60
+Commander in Coldstar Battlesuit	*	60
+Commander in Enforcer Battlesuit	*	60
+Commander Shadowsun	*	50
+Commissar	*	28.5
+Commissar Graves on Foot	*	32
+Commissar Yarrick	*	32
+Company Heroes	*	40
+Contemptor-Achillus Dreadnought	*	60
+Contemptor-Galatus Dreadnought	*	60
+Contorted Epitome	*	75×42
+Coronus Grav-carrier	*	170×109
+Corpuscarii Electro-Priests	*	32
+Corsair Skyreavers	*	28.5
+Corsair Voidreavers	*	28.5
+Corsair Voidscarred	*	28.5
+Corvus Blackstar	*	120×92
+Crimson Hunter	*	120×92
+Crisis Fireknife Battlesuits	*	50
+Crisis Starscythe Battlesuits	*	50
+Crisis Sunforge Battlesuits	*	50
+Cronos	*	60
+Crusade Ancient	*	40
+Crusader Squad	Initiate	32
+Crusader Squad	Neophyte	28.5
+Crusader Squad	Sword Brother	40
+Cryptothralls	*	32
+Cthonian Beserks	Beserk	28.5
+Cthonian Beserks	Beserk w/ mole grenade launcher	50
+Cthonian Beserks	Beserk w/ twin concussion gauntlets	28.5
+Cthonian Earthshakers	*	80
+Culexus Assassin	*	32
+Cultist Firebrand	*	32
+Cultist Mob	*	25
+Custodian Guard	*	40
+Custodian Guard with Adrasite and Pyrithite spears	*	40
+Custodian Wardens	*	40
+Cybernetica Datasmith	*	32
+Cypher	*	32
+D-Cannon Platform	*	40
+Daemon Prince of Chaos	*	60
+Daemon Prince of Chaos with wings	*	60
+Daemon Prince of Khorne	*	60
+Daemon Prince of Khorne with wings	*	60
+Daemon Prince of Nurgle	*	60
+Daemon Prince of Nurgle with wings	*	60
+Daemon Prince of Slaanesh	*	60
+Daemon Prince of Slaanesh with Wings	*	60
+Daemon Prince of Tzeentch	*	60
+Daemon Prince of Tzeentch with wings	*	60
+Daemonettes	*	25
+Daemonifuge	*	32
+Dakkajet	*	120×92
+Dark Apostle	Dark Apostle	40
+Dark Apostle	Dark Disciple	25
+Dark Commune	Blessed Blade	28.5
+Dark Commune	Blessed Blades	28.5
+Dark Commune	Cult Demagogue	32
+Dark Commune	Iconarch	32
+Dark Commune	Mindwitch	32
+Dark Reapers	*	28.5
+Darkstrider	*	32
+Darnath Lysander	*	50
+Death Company Captain	*	40
+Death Company Captain with Jump Pack	*	40
+Death Company Dreadnought	*	90
+Death Company Marines	*	32
+Death Company Marines with Bolt Rifles	*	32
+Death Company Marines with Jump Packs	*	32
+Death Jester	*	25
+Death Korps of Krieg	*	25
+Death Riders	*	60×35.5
+Deathleaper	*	60
+Deathmarks	*	32
+Deathshroud Terminators	*	40
+Deathwatch Kill Team	*	32
+Deathwatch Terminator Squad	*	40
+Deathwatch Veterans	*	32
+Deathwing Knights	*	40
+Deathwing Terminator Squad	*	40
+Decimus Kill Team	Deathwatch Veteran	32
+Decimus Kill Team	Deathwatch Veteran w/ carbine	32
+Decimus Kill Team	Deathwatch Veteran w/ heavy thunder hammer	32
+Decimus Kill Team	Deathwatch Veteran w/ stalker bolt rifle	32
+Decimus Kill Team	Deathwatch Veteran w/ xenophase blade	32
+Decimus Kill Team	Gravis Veteran	40
+Decimus Kill Team	Gravis Veteran w/ infernus heavy bolter	40
+Decimus Kill Team	Kill Team Sergeant	32
+Deff Dread	*	60
+Deffkilla Wartrike	*	150×95
+Deffkoptas	*	75×42
+Defiler	*	160
+Desolation Squad	*	32
+Devastator Squad	*	32
+Devilfish	*	60
+Dialogus	*	40
+Dire Avengers	*	28.5
+Dogmata	*	32
+Dominion Squad	*	32
+Doom Scythe	*	120×92
+Doomsday Ark	*	60
+Drazhar	*	40
+Dreadnought	*	60
+Eightbound	*	40
+Einhyr Champion	*	40
+Einhyr Hearthguard	*	32
+Eldrad Ulthran	*	32
+Eliminator Squad	*	40
+Emperor's Champion	*	40
+Emperor's Champion (Anointed)	*	40
+Epidemius	*	60
+Eradicator Squad	*	40
+Eradicator Squad with Heavy Bolters	*	40
+Ethereal	*	40
+Eversor Assassin	*	32
+Exaction Squad	Cyber-mastiff	25
+Exaction Squad	Exaction Squad	28.5
+Exaction Squad	Exaction Vigilant w/ excruciator maul	28.5
+Exaction Squad	Exaction Vigilant w/ executioner shotgun	28.5
+Exaction Squad	Exaction Vigilant w/ grenade launcher	28.5
+Exaction Squad	Exaction Vigilant w/ heavy stubber	28.5
+Exaction Squad	Exaction Vigilant w/ medi-kit	28.5
+Exaction Squad	Exaction Vigilant w/ shotgun	28.5
+Exaction Squad	Exaction Vigilant w/ soulguilt scanner	28.5
+Exaction Squad	Exaction Vigilant w/ webber	28.5
+Exalted Eightbound	*	40
+Exalted Flamer	*	75×42
+Exalted Sorcerer	*	32
+Exalted Sorcerer on Disc of Tzeentch	*	40
+Execrator	*	40
+Exocrine	*	120×92
+Ezekiel	*	25
+Fabius Bile	Fabius Bile	40
+Fabius Bile	Surgeon Acolyte	32
+Falcon	*	60
+Farseer	*	25
+Farseer Skyrunner	*	32
+Fateskimmer	*	120×92
+Fellgor Beastmen	*	32
+Fenrisian Wolves	*	40
+Field Ordnance Battery	*	100
+Fiends	*	75×42
+Fire Dragons	*	28.5
+Fire Prism	*	60
+Firesight Team	*	40
+Firestrike Servo-Turrets	*	80
+Flamers	*	32
+Flash Gitz	*	40
+Flawless Blades	*	40
+Flayed Ones	*	28.5
+Flesh Hounds	*	60×35.5
+Fluxmaster	*	60
+Foetid Bloat-drone	*	60
+Foetid Bloat-drone with heavy blight launcher	*	60
+Forgefiend	*	120×92
+Fortis Kill Team	*	32
+Foul Blightspawn	*	40
+Fuegan	*	40
+Fulgrim	*	130
+Fulgurite Electro-Priests	*	32
+Gargoyles	*	32
+Gaunt’s Ghosts	*	28.5
+Genestealers	*	32
+Geomancer	*	50
+Ghazghkull Thraka	Ghazghkull Thraka	80
+Ghazghkull Thraka	Makari	25
+Ghost Ark	*	60
+Ghostkeel Battlesuit	*	105×70
+Gladiator Lancer	*	100
+Gladiator Reaper	*	100
+Gladiator Valiant	*	100
+Goremongers	*	32
+Gorkanaut	*	170×109
+Grand Master	*	40
+Grand Master in Nemesis Dreadknight	*	120×92
+Grand Master Voldus	*	40
+Great Unclean One	*	130
+Gretchin	Gretchin	25
+Gretchin	Runtherd	32
+Grey Hunters	*	32
+Grey Knights Terminator Squad	*	40
+Grimnyr	CORV	25
+Grimnyr	Grimnyr	40
+Guardian Defenders	Guardian Defender	28.5
+Guardian Defenders	Heavy Weapon Platform	40
+Haarken Worldclaimer	*	40
+Haemonculus	*	25
+Hammerhead Gunship	*	60
+Hand of the Archon	*	25
+Harpy	*	120×92
+Haruspex	*	120×92
+Hastarii Exterminators	*	32
+Hastarii Fusiliers	*	32
+Havocs	*	40
+Hearthkyn Warriors	*	28.5
+Heavy Intercessor Squad	*	40
+Helbrute	*	60
+Heldrake	*	120×92
+Hellblaster Squad	*	32
+Hellflayers	*	120×92
+Hellions	*	32
+Hemlock Wraithfighter	*	120×92
+Heretic Astartes Daemon Prince	*	60
+Heretic Astartes Daemon Prince with wings	*	60
+Hernkyn Pioneers	*	90×52.5
+Hernkyn Yaegirs	*	28.5
+Hexmark Destroyer	*	50
+High Marshal Helbrecht	*	60
+Hive Crone	*	120×92
+Hive Guard	*	50
+Hive Tyrant	*	60
+Hormagaunts	*	28.5
+Horticulous Slimux	*	105×70
+Hospitaller	*	50
+Howling Banshees	*	28.5
+Hunta Rig	*	170×109
+Hunting Wolves	*	60×35.5
+Huron Blackheart	*	50
+Hybrid Metamorphs	*	32
+Hyperadapted Raveners	*	40
+Icon Bearer	*	32
+Illuminor Szeras	*	80
+Imagifier	*	32
+Immortals	*	32
+Imotekh the Stormlord	*	40
+Imperial Navy Breachers	Meltagun	25
+Imperial Navy Breachers	Navis Armsman	25
+Imperial Navy Breachers	Navis Armsman w/ chainfist	25
+Imperial Navy Breachers	Navis Armsman w/ heavy shotgun	28.5
+Imperial Navy Breachers	Navis Armsman w/ power weapon	25
+Imperial Navy Breachers	Navis las-volley	28.5
+Imperial Navy Breachers	Navis Sergeant-at-Arms	25
+Imperial Navy Breachers	Plasma gun	25
+Impulsor	*	100
+Inceptor Squad	*	40
+Incubi	*	28.5
+Incursor Squad	*	32
+Indomitor Kill Team	*	40
+Infernal Enrapturess	*	60×35.5
+Infernal Master	*	40
+Infernus Squad	*	32
+Infiltrator Squad	*	32
+Infractors	*	32
+Inner Circle Companions	*	40
+Inquisitor	*	32
+Inquisitor Coteaz	*	40
+Inquisitor Draxus	*	32
+Inquisitor Greyfax	*	32
+Inquisitor Kroyle	*	60
+Inquisitorial Agents	Agent	25
+Inquisitorial Agents	Agent w/ eviscerator	25
+Inquisitorial Agents	Agent w/ mystic stave	25
+Inquisitorial Agents	Agent w/ plasma pistol	25
+Inquisitorial Agents	Inquisitorial Agents	25
+Inquisitorial Agents	Servitor w/ heavy bolter	32
+Inquisitorial Agents	Servitor w/ multi-melta	32
+Inquisitorial Agents	Servitor w/ plasma cannon	32
+Interceptor Squad	*	32
+Intercessor Squad	*	32
+Intranzia Fraye	*	60
+Invictor Tactical Warsuit	*	90
+Iron Father Feirros	*	40
+Iron Priest	*	32
+Ironkin Steeljacks with Heavy Volkanite Disintegrators	*	40
+Ironkin Steeljacks with Melee Weapons	*	40
+Ironstrider Ballistarii	*	105×70
+Jackal Alphus	*	60×35.5
+Jain Zar	*	40
+Jakhals	Dishonoured w/ paired manglers	40
+Jakhals	Dishonoured w/ skullsmasher and mangler	40
+Jakhals	Jakhal	28.5
+Jakhals	Jakhal Pack Leader	28.5
+Jakhals	Jakhal w/ mauler chainblade	28.5
+Judiciar	*	40
+Junith Eruita	*	50
+Kabalite Warriors	*	25
+Kairos Fateweaver	*	100
+Kapricus Carrier	*	105×70
+Kapricus Defenders	*	105×70
+Karanak	*	75×42
+Kasrkin	*	28.5
+Kastelan Robots	*	60
+Kataphron Breachers	*	60
+Kataphron Destroyers	*	60
+Kayvaan Shrike	*	40
+Keeper of Secrets	*	100
+Kelermorph	*	32
+Kharseth	*	32
+Khorne Berzerkers	*	32
+Khorne Soul Grinder	*	160
+Khârn the Betrayer	*	40
+Kill Rig	*	170×109
+Killa Kans	*	60
+Knight Abominant	*	170×109
+Knight Castellan	*	170×109
+Knight Crusader	*	170×109
+Knight Defender	*	170×109
+Knight Desecrator	*	170×109
+Knight Despoiler	*	170×109
+Knight Destrier	*	150×95
+Knight Errant	*	170×109
+Knight Gallant	*	170×109
+Knight Paladin	*	170×109
+Knight Preceptor	*	170×109
+Knight Rampager	*	170×109
+Knight Ruinator	*	170×109
+Knight Tyrant	*	170×109
+Knight Valiant	*	170×109
+Knight Warden	*	170×109
+Knight-Centura	*	32
+Kommandos	*	32
+Kor'sarro Khan	*	40
+Kravek Morne	*	50
+Krieg Combat Engineers	*	25
+Krieg Command Squad	Lord Commissar	32
+Krieg Command Squad	Veteran Guardsman	25
+Krieg Command Squad	Veteran Guardsman w/ Alchemyk counteragents	25
+Krieg Command Squad	Veteran Guardsman w/ Boltgun	25
+Krieg Command Squad	Veteran Guardsman w/ Chainsword	25
+Krieg Command Squad	Veteran Guardsman w/ Master vox	25
+Krieg Command Squad	Veteran Guardsman w/ Regimental standard	25
+Krieg Heavy Weapons Squad	Fire Coordinator	25
+Krieg Heavy Weapons Squad	Heavy Weapons Gunner	50
+Krieg Heavy Weapons Squad	Heavy Weapons Gunners w/ Krieg heavy flamer	50
+Krieg Heavy Weapons Squad	Heavy Weapons Gunners w/ Lascannon	50
+Krieg Heavy Weapons Squad	Heavy Weapons Gunners w/ Twin Krieg heavy stubber	50
+Kroot Carnivores	*	28.5
+Kroot Farstalkers	Kroot Farstalker	28.5
+Kroot Farstalkers	Kroot Farstalker w/ Dvorgite skinner	28.5
+Kroot Farstalkers	Kroot Farstalker w/ Farstalker firearm and Pech'ra	28.5
+Kroot Farstalkers	Kroot Farstalker w/ Londaxi tribalest	28.5
+Kroot Farstalkers	Kroot Hounds	28.5
+Kroot Farstalkers	Kroot Kill-broker	32
+Kroot Flesh Shaper	*	32
+Kroot Hounds	*	28.5
+Kroot Lone-spear	*	90×52.5
+Kroot Trail Shaper	*	32
+Kroot War Shaper	*	32
+Krootox Rampagers	*	50
+Krootox Riders	*	50
+Kustom Boosta-blasta	*	150×95
+Kâhl	*	40
+Lady Malys	*	32
+Land Speeder	*	105×70
+Land Speeder Vengeance	*	60
+Lazarus	*	40
+Legionaries	*	32
+Lelith Hesperax	*	32
+Lemartes	*	40
+Lhykhis	*	40
+Librarian	*	40
+Librarian in Phobos Armour	*	40
+Librarian in Terminator Armour	*	40
+Lictor	*	50
+Lieutenant	*	40
+Lieutenant in Phobos Armour	*	40
+Lieutenant in Reiver Armour	*	40
+Lieutenant with Combi-weapon	*	40
+Lion El'Jonson	*	60
+Locus	*	32
+Logan Grimnar	*	80
+Lokhust Destroyers	*	60
+Lokhust Heavy Destroyers	*	60
+Lokhust Lord	*	60
+Lootas	*	32
+Lord Discordant on Helstalker	*	120×92
+Lord Exultant	*	40
+Lord Invocatus	*	90×52.5
+Lord Kakophonist	*	40
+Lord Marshal Dreir	*	75×42
+Lord of Change	*	100
+Lord of Contagion	*	40
+Lord of Poxes	*	40
+Lord of Virulence	*	50
+Lord on Juggernaut	*	90×52.5
+Lord Solar Leontus	*	80
+Lucius the Eternal	*	50
+Lychguard	*	32
+Magnus the Red	*	100
+Magus	*	32
+Maleceptor	*	120×92
+Malignant Plaguecaster	*	32
+Mandrakes	*	28.5
+Marneus Calgar in Armour of Antilochus	*	50
+Marshal	*	40
+Master of Executions	*	40
+Master of Possession	*	40
+Masters of the Maelstrom	Captain Sargotta	40
+Masters of the Maelstrom	Garlon Souleater	40
+Masters of the Maelstrom	Garreon the Corpsemaster	40
+Masters of the Maelstrom	Katar Garrix	40
+Masters of the Maelstrom	The Enforcer	32
+Maugan Ra	*	40
+Maulerfiend	*	120×92
+Mawloc	*	120×92
+Meganobz	*	40
+Megatrakk Scrapjet	*	150×95
+Mek	*	32
+Memnyr Strategist	*	32
+Militarum Tempestus Command Squad	*	25
+Ministorum Priest	*	32
+Monolith	*	160
+Morkanaut	*	170×109
+Mortarion	*	100
+Mortifiers	*	50
+Morvenn Vahl	*	60
+Mozrog Skragbad	*	80
+Mucolid Spores	*	40
+Murderfang	*	60
+Mutalith Vortex Beast	*	120×92
+Mutilators	*	50
+Myphitic Blight-hauler	*	80
+Navigator	*	32
+Necron Warriors	*	32
+Nekrosor Ammentar	*	80
+Nemesis Claw	*	32
+Nemesis Dreadknight	*	120×92
+Neophyte Hybrids	Neophyte Hybrid w/ Heavy Weapon	32
+Neophyte Hybrids	Neophyte Hybrid w/ Hybrid Firearm	25
+Neophyte Hybrids	Neophyte Hybrid w/ Hybrid Firearm & Cult Icon	25
+Neophyte Hybrids	Neophyte Hybrid w/ Special Weapon	25
+Neophyte Hybrids	Neophyte Leader	25
+Nephilim Jetfighter	*	120×92
+Neurogaunts	Neurogaunt	25
+Neurogaunts	Neurogaunt Nodebeast	28.5
+Neurolictor	*	50
+Neurotyrant	*	50
+Nexos	*	40
+Night Scythe	*	120×92
+Night Spinner	*	60
+Njal Stormcaller	*	40
+Nobz	*	32
+Noise Marines	*	40
+Nork Deddog	*	40
+Norn Assimilator	*	100
+Norn Emissary	*	100
+Noxious Blightbringer	*	40
+Nurgle Soul Grinder	*	160
+Nurglings	*	40
+Obelisk	*	120×92
+Obliterators	*	50
+Ogryn Bodyguard	*	40
+Ogryn Squad	*	40
+Old One Eye	*	105×70
+Onager Dunecrawler	*	130
+Ophydian Destroyers	*	50
+Orikan the Diviner	*	40
+Orion Assault Dropship	*	160
+Outrider Squad	Outrider	90×52.5
+Outrider Squad	Outrider Sergeant	90×52.5
+Outrider Squad	Outrider Squad	90×52.5
+Overlord	*	40
+Overlord with Translocation Shroud	*	40
+Painboss	*	40
+Painboy	*	32
+Paladin Squad	*	40
+Palatine	*	32
+Pallas Grav-attack	*	105×70
+Paragon Warsuits	*	50
+Parasite of Mortrex	*	40
+Pathfinder Team	*	25
+Patriarch	*	50
+Pedro Kantor	*	32
+Penitent Engines	*	50
+Pink Horrors	*	32
+Piranha	*	60
+Plague Drones	*	60
+Plague Marines	*	32
+Plague Surgeon	*	40
+Plaguebearers	*	32
+Plasmancer	*	32
+Possessed	*	40
+Poxbringer	*	32
+Poxwalkers	*	25
+Primaris Psyker	*	32
+Primus	*	32
+Prince Yriel	*	40
+Prosecutors	*	32
+Psychomancer	*	40
+Psychophage	*	120×92
+Pteraxii Skystalkers	*	40
+Pteraxii Sterylizors	*	40
+Purestrain Genestealers	*	32
+Purgation Squad	*	32
+Purifier Squad	*	32
+Pyrovores	*	80
+Questoris Knight Magaera	*	170×109
+Questoris Knight Styrix	*	170×109
+Ragnar Blackmane	*	40
+Raider	*	60
+Rangers	*	28.5
+Raptors	*	32
+Ratlings	Ratling w/ tankstopper rifle	28.5
+Ratlings	Ratlings	25
+Ravager	*	60
+Raveners	*	40
+Ravenwing Black Knights	*	75×42
+Ravenwing Command Squad	*	75×42
+Ravenwing Dark Talon	*	120×92
+Ravenwing Darkshroud	*	60
+Razorshark Strike Fighter	*	120×92
+Razorwing Jetfighter	*	120×92
+Reavers	*	32
+Red Corsairs Raiders	*	40
+Red Corsairs Reave-captain	*	32
+Redemptor Dreadnought	*	90
+Reductus Saboteur	*	32
+Reiver Squad	*	32
+Rendmaster on Blood Throne	*	120×92
+Repentia Squad	Repentia Superior	32
+Repentia Squad	Sister Repentia	28.5
+Repulsor	*	100
+Repulsor Executioner	*	100
+Retributor Squad	*	32
+Ripper Swarms	*	40
+Riptide Battlesuit	*	120×92
+Roboute Guilliman	*	60
+Rogue Trader Entourage	*	25
+Rotigus	*	130
+Royal Warden	*	32
+Rubric Marines	*	32
+Rukkatrukk Squigbuggy	*	150×95
+Sagittarum Custodians	*	40
+Saint Celestine	Geminae Superia	32
+Saint Celestine	Saint Celestine	40
+Sammael	*	60
+Sanctifiers	*	25
+Sanctus	*	32
+Sanguinary Guard	*	40
+Sanguinary Priest	*	40
+Scarab Occult Terminators	*	40
+Scourges with Heavy Weapons	*	32
+Scourges with Shardcarbines	*	32
+Scout Sentinels	*	80
+Scout Squad	*	28.5
+Screamer-killer	*	90
+Screamers	*	32
+Seekers	*	60×35.5
+Sekhetar Robots	*	40
+Seraphim Squad	*	32
+Serberys Raiders	*	60×35.5
+Serberys Sulphurhounds	*	60×35.5
+Servitor Battleclade	Combat Servitor	25
+Servitor Battleclade	Combat Servitor w/ incendine igniter	25
+Servitor Battleclade	Combat Servitor w/ meltagun	25
+Servitor Battleclade	Combat Servitor w/ phophor blaster	25
+Servitor Battleclade	Gun Servitor w/ heavy arc rifle	32
+Servitor Battleclade	Gun Servitor w/ heavy bolter	32
+Servitor Battleclade	Servitor Underseer	32
+Shadow Weaver Platform	*	40
+Shadowseer	*	25
+Shalaxi Helbane	*	100
+Shield-Captain	*	40
+Shield-Captain in Allarus Terminator Armour	*	40
+Shield-Captain on Dawneagle Jetbike	*	75×42
+Shining Spears	*	60
+Shokkjump Dragsta	*	150×95
+Shroud Runners	*	60
+Sicarian Infiltrators	*	40
+Sicarian Ruststalkers	*	40
+Sisters Novitiate Squad	Novitiate Superior	32
+Sisters Novitiate Squad	Novitiate with Ministorum Flamer	28.5
+Sisters Novitiate Squad	Novitiate with Sacred Banner	28.5
+Sisters Novitiate Squad	Novitiate with Simulacrum Imperialis	28.5
+Sisters Novitiate Squad	Sister Novitiate	28.5
+Sisters Novitiate Squad	Sister Novitiate (Autogun)	28.5
+Sisters Novitiate Squad	Sister Novitiate (Melee Weapon)	28.5
+Sisters of Battle Squad	*	32
+Skarbrand	*	100
+Skitarii Marshal	*	32
+Skitarii Rangers	Skitarii Ranger Alpha	25
+Skitarii Rangers	Skitarii Ranger w/ arc rifle	25
+Skitarii Rangers	Skitarii Ranger w/ data-tether	25
+Skitarii Rangers	Skitarii Ranger w/ galvanic rifle	25
+Skitarii Rangers	Skitarii Ranger w/ omnispex	25
+Skitarii Rangers	Skitarii Ranger w/ plasma caliver	25
+Skitarii Rangers	Skitarii Ranger w/ transuranic arquebus	60×35.5
+Skitarii Rangers	Skitarii Rangers	25
+Skitarii Vanguard	Skitarii Vanguard	25
+Skitarii Vanguard	Skitarii Vanguard Alpha	25
+Skitarii Vanguard	Skitarii Vanguard w/ arc rifle	25
+Skitarii Vanguard	Skitarii Vanguard w/ data-tether	25
+Skitarii Vanguard	Skitarii Vanguard w/ omnispex	25
+Skitarii Vanguard	Skitarii Vanguard w/ plasma caliver	25
+Skitarii Vanguard	Skitarii Vanguard w/ radium carbine	25
+Skitarii Vanguard	Skitarii Vanguard w/ transuranic arquebus	60×35.5
+Skorpekh Destroyers	*	50
+Skorpekh Lord	*	60
+Skull Cannon	*	120×92
+Skullmaster	*	90×52.5
+Skulltaker	*	40
+Sky Ray Gunship	*	60
+Skyweavers	*	60
+Slaanesh Soul Grinder	*	160
+Slaughterbound	*	50
+Sloppity Bilepiper	*	32
+Sly Marbo	*	32
+Solitaire	*	25
+Sorcerer	*	40	2cd1-13f5-d59d-cc7f
+Sorcerer	*	40	980d-c80a-19b2-f641
+Sorcerer	*	32	af1e-9a3d-785c-47f8
+Sorcerer in Terminator Armour	*	40
+Spectrus Kill Team	Kill Team Infiltrator	32
+Spectrus Kill Team	Kill Team Infiltrator w/ bolt carbine	32
+Spectrus Kill Team	Kill Team Infiltrator w/ bolt sniper rifle	40
+Spectrus Kill Team	Kill Team Infiltrator w/ combat knife	32
+Spectrus Kill Team	Kill Team Infiltrator w/ instigator bolt carbine	32
+Spectrus Kill Team	Kill Team Infiltrator w/ las fusil	32
+Spectrus Kill Team	Kill Team Infiltrator w/ occulus bolt carbine	32
+Spectrus Kill Team	Kill Team Infiltrator w/ wargear	32
+Spiritseer	*	25
+Spoilpox Scrivener	*	40
+Spore Mines	*	25
+Squighog Boyz	Nob on Smasha Squig	90×52.5
+Squighog Boyz	Squighog Boy	75×42
+Squighog Boyz	Squighog Boyz	75×42
+Starfangs	*	105×70
+Starweaver	*	60
+Stealth Battlesuits	*	32
+Sternguard Veteran Squad	*	32
+Storm Guardians	Serpent's Scale Platform	40
+Storm Guardians	Storm Guardian	28.5
+Storm Guardians	Storm Guardian with Flamer	28.5
+Storm Guardians	Storm Guardian with Flamer & Power Sword	28.5
+Storm Guardians	Storm Guardian with Fusion Gun	28.5
+Storm Guardians	Storm Guardian with Fusion Gun & Power Sword	28.5
+Storm Guardians	Storm Guardian with Power Sword	28.5
+Storm Speeder Hailstrike	*	90
+Storm Speeder Hammerstrike	*	90
+Storm Speeder Thunderstrike	*	90
+Stormboyz	*	32
+Stormhawk Interceptor	*	120×92
+Stormraven Gunship	*	120×92
+Stormsurge	*	170×109
+Stormtalon Gunship	*	120×92
+Strike Squad	*	32
+Strike Team	*	25
+Striking Scorpions	*	28.5
+Subductor Squad	Cyber-mastiff	25
+Subductor Squad	Proctor Subductor	28.5
+Subductor Squad	Subductor	28.5
+Subductor Squad	Subductor Squad	28.5
+Suboden Khan	*	90×52.5
+Succubus	*	25
+Sun Shark Bomber	*	120×92
+Suppressor Squad	*	40
+Swooping Hawks	*	32
+Sword Brethren Squad	*	40
+Sydonian Dragoons with radium jezzails	*	105×70
+Sydonian Dragoons with taser lances	*	105×70
+Sydonian Skatros	*	40
+Syll'esske	*	50
+Ta'unar Supremacy Armour	*	160
+Tactical Squad	*	32
+Tallyman	*	40
+Talonstrike Kill Team	Heavy Intercessor w/ Jump Pack	40
+Talonstrike Kill Team	Intercessor w/ heavy bolt pistol and Jump Pack	32
+Talonstrike Kill Team	Intercessor w/ plasma pistol and Jump Pack	32
+Talonstrike Kill Team	Kill Team Heavy Intercessor w/ Jump Pack	40
+Talonstrike Kill Team	Kill Team Intercessor w/ Jump Pack	32
+Talonstrike Kill Team	Kill Team Sergeant w/ Jump Pack	32
+Talos	*	60
+Tankbustas	Boss Nob	40
+Tankbustas	Tankbusta w/ Pulsa rokkit	32
+Tankbustas	Tankbusta w/ Rokkit launcha	32
+Tankbustas	Tankbusta w/ Two rokkit launchas	32
+Tech-Priest Dominus	*	50
+Tech-Priest Enginseer	*	32
+Tech-Priest Manipulus	*	50
+Techmarine	*	40
+Technoarcheologist	*	32
+Technomancer	*	50
+Telemon Heavy Dreadnought	*	100
+Tempestus Aquilons	*	28.5
+Tempestus Scions	*	25
+Termagants	*	28.5
+Terminator Assault Squad	*	40
+Terminator Squad	*	40
+Tervigon	*	120×92
+Tesseract Vault	*	120×92
+The Blue Scribes	*	60
+The Changeling	*	40
+The Masque of Slaanesh	*	32
+The Red Terror	*	100
+The Sanguinor	*	40
+The Silent King	Szarekh	100
+The Silent King	Triarchal Menhir	50
+The Swarmlord	*	60
+The Twin Lance	MV15 Gun Drone	32
+The Twin Lance	Ri'Lantar	60
+The Twin Lance	Ri'Locai	60
+The Twin Lance	The Twin Lance	60
+The Visarch	*	32
+The Yncarne	*	80
+Thulia Ghuld	*	80
+Thunderwolf Cavalry	*	60
+Tiger Shark	*	160
+Tomb Blades	*	32
+Tor Garadon	*	40
+Tormentbringer	*	120×92
+Tormentors	*	32
+Toxicrene	*	120×92
+Traitor Enforcer	Traitor Enforcer	32
+Traitor Enforcer	Traitor Ogryn	40
+Traitor Guardsmen Squad	*	25
+Trajann Valoris	*	40
+Tranceweaver	*	32
+Transcendent C'tan	*	60
+Trazyn the Infinite	*	25
+Triarch Praetorians	*	32
+Triumph of Saint Katherine	*	120×92
+Troupe	*	25
+Troupe Master	*	25
+Trygon	*	120×92
+Typhus	*	50
+Tyranid Prime with Lash Whip	*	50
+Tyranid Warriors with Melee Bio-Weapons	*	50
+Tyranid Warriors with Ranged Bio-Weapons	*	50
+Tyrannocyte	*	100
+Tyrannofex	*	120×92
+Tyrant Guard	*	50
+Tzaangor Enlightened	*	40
+Tzaangor Enlightened with Fatecaster greatbows	*	40
+Tzaangor Shaman	*	40
+Tzaangors	*	32
+Tzeentch Soul Grinder	*	160
+Ulrik the Slayer	*	32
+Uriel Ventris	*	40
+Ursula Creed	*	32
+Valerian	*	40
+Valkyrie	*	120×92
+Vanguard Veteran Squad with Jump Packs	*	32
+Vashtorr the Arkifane	*	80
+Venatari Custodians	*	40
+Venerable Contemptor Dreadnought	*	60
+Venerable Dreadnought	*	60
+Venom	*	60
+Venomcrawler	*	100
+Venomthropes	*	40
+Vertus Praetors	*	75×42
+Vespid Stingwings	*	28.5
+Vibro Cannon Platform	*	40
+Victrix Honour Guard	*	40
+Vigilant Squad	Cyber-mastiff	25
+Vigilant Squad	Proctor-Vigilant	28.5
+Vigilant Squad	Vigilant Squad	28.5
+Vigilant Squad	Vigilant w/ executioner shotgun	28.5
+Vigilant Squad	Vigilant w/ grenade launcher	28.5
+Vigilant Squad	Vigilant w/ heavy stubber	28.5
+Vigilant Squad	Vigilant w/ shotgun	28.5
+Vigilant Squad	Vigilant w/ webber	28.5
+Vigilators	*	32
+Vindicare Assassin	*	32
+Voidraven Bomber	*	120×92
+Voidsmen-at-Arms	*	25
+Voidweaver	*	60
+Von Ryan's Leapers	*	40
+Vulkan He'stan	*	40
+Vypers	*	105×70
+War Dog Brigand	*	100
+War Dog Executioner	*	100
+War Dog Huntsman	*	100
+War Dog Karnivore	*	100
+War Dog Moirax	*	100
+War Dog Stalker	*	100
+War Walkers	*	60
+Warbikers	*	75×42
+Warboss	*	40
+Warboss in Mega Armour	*	50
+Wardens of Ultramar	Aemelia Minervas	28.5
+Wardens of Ultramar	Ancient Gadriel	40
+Wardens of Ultramar	Ancient Gadriel, Veteran Sergeant Metaurus	40
+Wardens of Ultramar	Dainal Kornelius	28.5
+Wardens of Ultramar	Gaius Silva	28.5
+Wardens of Ultramar	Gaius Silva, Aemelia Minervas, Dainal Kornelius, Lucia Vestha	28.5
+Wardens of Ultramar	Lucia Vestha	28.5
+Wardens of Ultramar	Veteran Sergeant Metaurus	40
+Warlock	*	32
+Warlock Conclave	*	32
+Warlock Skyrunners	*	32
+Warp Spiders	*	28.5
+Warp Talons	*	32
+Warpsmith	*	60×35.5
+Wartrakk	*	105×70
+Watch Captain Artemis	*	32
+Watch Master	*	32
+Wave Serpent	*	60
+Wazbom Blastajet	*	120×92
+Wazdakka Gutsmek	*	120
+Weirdboy	*	40
+Windriders	*	32
+Winged Hive Tyrant	*	60
+Winged Tyranid Prime	*	50
+Witchseekers	*	32
+Wolf Guard Battle Leader	*	40
+Wolf Guard Headtakers	Hunting Wolves	60×35.5
+Wolf Guard Headtakers	Wolf Guard Headtakers	40
+Wolf Guard Terminators	*	40
+Wolf Priest	*	40
+Wolf Scouts	Hunting Wolf	60×35.5
+Wolf Scouts	Wolf Scout	32
+Wolf Scouts	Wolf Scout Pack Leader	32
+Wolf Scouts	Wolf Scout w/ haywire mine	32
+Wolf Scouts	Wolf Scout w/ instigator bolt carbine	32
+Wolf Scouts	Wolf Scout w/ plasma gun	32
+Wolf Scouts	Wolf Scout w/ runic stave and Thunderclap	32
+Wolf Scouts	Wolf Scouts	32
+Wracks	*	25
+Wraithblades	*	40
+Wraithguard	*	40
+Wraithknight	*	120×92
+Wraithknight with Ghostglaive	*	120×92
+Wraithlord	*	60
+Wulfen	*	40
+Wulfen Dreadnought	*	60
+Wulfen with Storm Shields	*	40
+Wurrboy	*	32
+Wyches	*	25
+Ynnari Archon	*	32
+Ynnari Incubi	*	28.5
+Ynnari Kabalite Warriors	*	25
+Ynnari Raider	*	60
+Ynnari Reavers	*	32
+Ynnari Succubus	*	25
+Ynnari Venom	*	60
+Ynnari Wyches	*	25
+Yvraine	*	75×42
+Zephyrim Squad	*	32
+Zoanthropes	*	40
+Zodgrod Wortsnagga	*	50
+Ûthar the Destined	*	40
