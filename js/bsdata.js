@@ -1,11 +1,12 @@
-// Каталоги BSData (Horus Heresy 3rd / Warhammer 40,000 11th): качаются с GitHub, кешируются в IndexedDB,
-// отдаются подложке строками (window.LRDATA). Логика как в MVP: web/js/app.js + store.js.
+// Каталоги BSData (Horus Heresy 3rd / Warhammer 40,000 11th): HH3 — зеркала GitHub,
+// 40k — встроенный снимок New Recruit (data40k/), кешируется в IndexedDB и отдаётся строками (window.LRDATA).
 (function () {
-  // BSData/horus-heresy-3rd-edition удалён по DMCA (12.11.2026): берём зеркала по очереди
   var is40k = localStorage.getItem('liber:game_system') === 'wh40k';
-  var MIRRORS = is40k ? ['Guil-Lima/wh40k-11e', 'momper14/wh40k-11e', 'LeonisAstra/wh40k-11e'] : ['m455954/horus-heresy-3rd-edition', 'speculation-is-fun/Horus-Heresy-3rd-edition-data'];
+  // BSData/horus-heresy-3rd-edition удалён по DMCA (12.11.2026): берём зеркала по очереди
+  var MIRRORS = ['m455954/horus-heresy-3rd-edition', 'speculation-is-fun/Horus-Heresy-3rd-edition-data'];
   var SKIP = { 'books.json': 1, 'package.json': 1 };
   var SYSTEM = is40k ? 'Warhammer 40,000.json' : 'Horus Heresy 3rd Edition.json';
+  var DIR40K = 'data40k/';
 
   function db() {
     return new Promise(function (ok, err) {
@@ -33,11 +34,10 @@
     return 'https://raw.githubusercontent.com/' + repo + '/' + rev + '/' + encodeURIComponent(name);
   }
 
-  // При исчерпанном лимите GitHub API первый запуск идёт по списку из поставки.
-  // Файлы зафиксированы на одной ревизии. SHA совпадают с форматом API и кеш не скачивается повторно.
+  // Снимок из js/catalog-*.json — на случай, когда GitHub API недоступен (лимит 60 запросов/час).
   function bundledListing() {
     return fetch('js/catalog-' + (is40k ? 'wh40k' : 'hh3') + '.json').then(function (r) {
-      if (!r.ok) throw new Error('Недоступен список каталогов');
+      if (!r.ok) throw new Error('Не удалось прочитать список каталогов');
       return r.json();
     }).then(function (snapshot) {
       return Object.keys(snapshot.files).map(function (name) {
@@ -46,7 +46,7 @@
     });
   }
 
-  // Вне сети уже загруженные каталоги остаются доступны.
+  // HH3: список файлов из GitHub, при ошибке — сохранённый список или встроенный снимок.
   function listing(meta) {
     function from(i) {
       var repo = MIRRORS[i];
@@ -69,42 +69,84 @@
     }
     return from(0)
       .catch(function () {
-        if (meta.names) return meta.names.map(function (n) { return { name: n, sha: meta.sha[n], url: raw(MIRRORS[0], 'HEAD', n), source: meta.source || MIRRORS[0] }; });
+        if (meta.names) return meta.names.map(function (n) { return { name: n, sha: meta.sha[n], url: raw(meta.source || MIRRORS[0], 'HEAD', n), source: meta.source || MIRRORS[0] }; });
         return bundledListing();
       });
+  }
+
+  // 40k: снимок каталогов New Recruit лежит рядом с сайтом (data40k/). Офлайн — из IndexedDB.
+  function listing40k(meta) {
+    return fetch(DIR40K + '_manifest.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('New Recruit ' + r.status); return r.json(); })
+      .then(function (man) {
+        var files = man.files || {};
+        var items = Object.keys(files).map(function (name) {
+          return { name: name, sha: files[name], url: DIR40K + encodeURIComponent(name) + '?v=' + encodeURIComponent(files[name]), source: 'nr' };
+        });
+        return { items: items, version: man.version || '' };
+      })
+      .catch(function (e) {
+        if (meta.names && meta.source === 'nr') {
+          return { items: meta.names.map(function (n) { return { name: n, sha: meta.sha[n], url: DIR40K + encodeURIComponent(n) + '?v=' + encodeURIComponent(meta.sha[n]), source: 'nr' }; }), version: meta.bundle || '' };
+        }
+        throw e;
+      });
+  }
+
+  function loadItems(items, meta) {
+    if (meta.source !== 'nr' && is40k) meta.sha = {};
+    if (meta.source && meta.source !== 'nr' && is40k) meta.names = null;
+    return Promise.all(items.map(function (it) {
+      return has(it.name).then(function (present) { return (!present || meta.sha[it.name] !== it.sha) ? it : null; });
+    })).then(function (all) {
+      var todo = all.filter(function (x) { return x; });
+      var done = 0;
+      var chunks = [];
+      for (var i = 0; i < todo.length; i += 6) chunks.push(todo.slice(i, i + 6));
+      return chunks.reduce(function (p, chunk) {
+        return p.then(function () {
+          return Promise.all(chunk.map(function (it) {
+            return fetch(it.url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('Каталог ' + r.status); return r.text(); }).then(function (txt) {
+              return put(it.name, txt).then(function () { meta.sha[it.name] = it.sha; done++; status((is40k ? 'Каталоги New Recruit: ' : 'Каталоги BSData: ') + done + ' из ' + todo.length); });
+            });
+          }));
+        });
+      }, Promise.resolve());
+    });
+  }
+
+  function finishLoad(meta, source) {
+    meta.source = source;
+    return put('_meta', meta).then(function () {
+      var names = (meta.names || []).filter(function (n) { return n !== SYSTEM; });
+      return Promise.all([get(SYSTEM)].concat(names.map(get))).then(function (texts) {
+        if (!texts[0]) throw new Error('нет файла системы');
+        window.LRDATA = { system: texts[0], names: names, texts: texts.slice(1), meta: JSON.stringify(meta) };
+      });
+    });
   }
 
   window.lrLoadData = function () {
     return get('_meta').then(function (saved) {
       var meta = saved || { sha: {}, names: null };
-      status('Список каталогов…');
-      return listing(meta).then(function (items) {
-        var done = 0;
-        var todo = [];
-        return Promise.all(items.map(function (it) {
-          return has(it.name).then(function (present) { if (!present || meta.sha[it.name] !== it.sha) todo.push(it); });
-        })).then(function () {
-          var chunks = [];
-          for (var i = 0; i < todo.length; i += 6) chunks.push(todo.slice(i, i + 6));
-          return chunks.reduce(function (p, chunk) {
-            return p.then(function () {
-              return Promise.all(chunk.map(function (it) {
-                return fetch(it.url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('GitHub ' + r.status); return r.text(); }).then(function (txt) {
-                  return put(it.name, txt).then(function () { meta.sha[it.name] = it.sha; done++; status('Каталоги BSData: ' + done + ' из ' + todo.length); });
-                });
-              }));
-            });
-          }, Promise.resolve());
-        }).then(function () {
-          meta.names = items.map(function (it) { return it.name; });
-          if (items.length && items[0].source) meta.source = items[0].source;
-          return put('_meta', meta);
+      status('Проверка каталогов:');
+      if (is40k) {
+        return listing40k(meta).then(function (res) {
+          var allNames = res.items.map(function (it) { return it.name; });
+          if (!res.version || meta.bundle !== res.version || meta.source !== 'nr') meta.sha = meta.source === 'nr' ? meta.sha : {};
+          return loadItems(res.items, meta).then(function () {
+            meta.sha = meta.sha || {};
+            meta.names = allNames;
+            meta.bundle = res.version || meta.bundle || '';
+            return finishLoad(meta, 'nr');
+          });
         });
-      }).then(function () {
-        var names = meta.names.filter(function (n) { return n !== SYSTEM; });
-        return Promise.all([get(SYSTEM)].concat(names.map(get))).then(function (texts) {
-          if (!texts[0]) throw new Error('нет файла системы');
-          window.LRDATA = { system: texts[0], names: names, texts: texts.slice(1), meta: JSON.stringify(meta) };
+      }
+      return listing(meta).then(function (items) {
+        return loadItems(items, meta).then(function () {
+          meta.names = items.map(function (it) { return it.name; });
+          meta.source = items.length && items[0].source ? items[0].source : undefined;
+          return finishLoad(meta, meta.source);
         });
       });
     });
