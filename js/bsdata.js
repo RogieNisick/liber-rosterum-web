@@ -29,23 +29,48 @@
   var put = function (k, v) { return idb('readwrite', function (s) { return s.put(v, k); }); };
   function status(t) { var el = document.getElementById('boot'); if (el) el.textContent = t; }
 
-  // Список файлов из репозитория; при ошибке сети — последний сохранённый список
+  function raw(repo, rev, name) {
+    return 'https://raw.githubusercontent.com/' + repo + '/' + rev + '/' + encodeURIComponent(name);
+  }
+
+  // При исчерпанном лимите GitHub API первый запуск идёт по списку из поставки.
+  // Файлы зафиксированы на одной ревизии. SHA совпадают с форматом API и кеш не скачивается повторно.
+  function bundledListing() {
+    return fetch('js/catalog-' + (is40k ? 'wh40k' : 'hh3') + '.json').then(function (r) {
+      if (!r.ok) throw new Error('Недоступен список каталогов');
+      return r.json();
+    }).then(function (snapshot) {
+      return Object.keys(snapshot.files).map(function (name) {
+        return { name: name, sha: snapshot.files[name], url: raw(MIRRORS[0], snapshot.rev, name) };
+      });
+    });
+  }
+
+  // Вне сети уже загруженные каталоги остаются доступны.
   function listing(meta) {
     function from(i) {
       var repo = MIRRORS[i];
       return fetch('https://api.github.com/repos/' + repo + '/contents', { cache: 'no-store' })
-        .then(function (r) { if (!r.ok) throw new Error('GitHub ' + r.status); return r.json(); })
+        .then(function (r) {
+          if (r.status === 403 || r.status === 429) {
+            var limit = new Error('GitHub ' + r.status);
+            limit.limited = true;
+            throw limit;
+          }
+          if (!r.ok) throw new Error('GitHub ' + r.status);
+          return r.json();
+        })
         .then(function (items) {
           items = items.filter(function (it) { return it.type === 'file' && it.name.endsWith('.json') && !SKIP[it.name]; });
           if (!items.some(function (it) { return it.name === SYSTEM; })) throw new Error('нет данных в ' + repo);
-          return items.map(function (it) { return { name: it.name, sha: it.sha, url: it.download_url || 'https://raw.githubusercontent.com/' + repo + '/HEAD/' + encodeURIComponent(it.name) }; });
+          return items.map(function (it) { return { name: it.name, sha: it.sha, url: it.download_url || raw(repo, 'HEAD', it.name) }; });
         })
-        .catch(function (e) { if (i + 1 < MIRRORS.length) return from(i + 1); throw e; });
+        .catch(function (e) { if (!e.limited && i + 1 < MIRRORS.length) return from(i + 1); throw e; });
     }
     return from(0)
-      .catch(function (e) {
-        if (meta.names) return meta.names.map(function (n) { return { name: n, sha: meta.sha[n] }; });
-        throw e;
+      .catch(function () {
+        if (meta.names) return meta.names.map(function (n) { return { name: n, sha: meta.sha[n], url: raw(MIRRORS[0], 'HEAD', n) }; });
+        return bundledListing();
       });
   }
 
