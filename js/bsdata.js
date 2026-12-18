@@ -76,7 +76,7 @@
 
   // 40k: снимок каталогов New Recruit лежит рядом с сайтом (data40k/). Офлайн — из IndexedDB.
   function listing40k(meta) {
-    return fetch(DIR40K + '_manifest.json', { cache: 'no-store' })
+    return fetch(DIR40K + 'manifest.json', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('New Recruit ' + r.status); return r.json(); })
       .then(function (man) {
         var files = man.files || {};
