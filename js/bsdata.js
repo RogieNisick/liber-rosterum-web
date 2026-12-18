@@ -41,7 +41,7 @@
       return r.json();
     }).then(function (snapshot) {
       return Object.keys(snapshot.files).map(function (name) {
-        return { name: name, sha: snapshot.files[name], url: raw(MIRRORS[0], snapshot.rev, name) };
+        return { name: name, sha: snapshot.files[name], url: raw(MIRRORS[0], snapshot.rev, name), source: MIRRORS[0] };
       });
     });
   }
@@ -63,13 +63,13 @@
         .then(function (items) {
           items = items.filter(function (it) { return it.type === 'file' && it.name.endsWith('.json') && !SKIP[it.name]; });
           if (!items.some(function (it) { return it.name === SYSTEM; })) throw new Error('нет данных в ' + repo);
-          return items.map(function (it) { return { name: it.name, sha: it.sha, url: it.download_url || raw(repo, 'HEAD', it.name) }; });
+          return items.map(function (it) { return { name: it.name, sha: it.sha, url: it.download_url || raw(repo, 'HEAD', it.name), source: repo }; });
         })
         .catch(function (e) { if (!e.limited && i + 1 < MIRRORS.length) return from(i + 1); throw e; });
     }
     return from(0)
       .catch(function () {
-        if (meta.names) return meta.names.map(function (n) { return { name: n, sha: meta.sha[n], url: raw(MIRRORS[0], 'HEAD', n) }; });
+        if (meta.names) return meta.names.map(function (n) { return { name: n, sha: meta.sha[n], url: raw(MIRRORS[0], 'HEAD', n), source: meta.source || MIRRORS[0] }; });
         return bundledListing();
       });
   }
@@ -97,13 +97,14 @@
           }, Promise.resolve());
         }).then(function () {
           meta.names = items.map(function (it) { return it.name; });
+          if (items.length && items[0].source) meta.source = items[0].source;
           return put('_meta', meta);
         });
       }).then(function () {
         var names = meta.names.filter(function (n) { return n !== SYSTEM; });
         return Promise.all([get(SYSTEM)].concat(names.map(get))).then(function (texts) {
           if (!texts[0]) throw new Error('нет файла системы');
-          window.LRDATA = { system: texts[0], names: names, texts: texts.slice(1) };
+          window.LRDATA = { system: texts[0], names: names, texts: texts.slice(1), meta: JSON.stringify(meta) };
         });
       });
     });

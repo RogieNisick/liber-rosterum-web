@@ -55,24 +55,26 @@
     el.value = value;
     el.placeholder = hint;
     el.oninput = function () { onText(el.value); };
+    el.onchange = function () { onText(el.value); };
     el.onkeydown = function (e) { if (e.key === (multi ? 'Escape' : 'Enter')) el.blur(); };
     el.onblur = function () {
+      onText(el.value);
       el.style.display = 'none';
-      el.oninput = el.onblur = el.onkeydown = null;
+      el.oninput = el.onchange = el.onblur = el.onkeydown = null;
       onDone();
     };
     el.focus();
   };
 </script>
 <div id="boot" style="position:fixed;left:0;right:0;top:45%;text-align:center;color:#C9A55A;font:16px sans-serif;padding:0 16px;">Загрузка…</div>
-<script src="js/assets.js?v=4.74.1"></script>
-<script src="js/books.js"></script>
+<script src="js/assets.js?v=4.75.0"></script>
+<script src="js/books.js?v=4.75.0"></script>
 <script src="js/photos.js"></script>
 <script src="js/feeds.js"></script>
 <script src="js/heraldmap.js"></script>
 <script src="js/herald.js"></script>
-<script src="js/engine.js?v=4.74.3"></script>
-<script src="js/bsdata.js?v=4.74.2"></script>
+<script src="js/engine.js?v=4.75.0"></script>
+<script src="js/bsdata.js?v=4.75.0"></script>
 <script>
 (function () {
   // Подложка android.* рисует на этом холсте (см. full/NOTES.md)

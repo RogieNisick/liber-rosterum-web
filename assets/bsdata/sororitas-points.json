@@ -1,0 +1,121 @@
+{
+  "file": "Imperium - Adepta Sororitas.json",
+  "sha": "32d62df178c6ea42ffd062701fa80da7207569a7",
+  "source": "https://github.com/Guil-Lima/wh40k-11e/blob/d43373f3f9440c809a992a25d48f80d0f4a1946b/Imperium%20-%20Adepta%20Sororitas.json",
+  "changes": [
+    {
+      "id": "820-1e76-78cc-931a",
+      "name": "Castigator",
+      "old": 165,
+      "pts": 175
+    },
+    {
+      "id": "91b8-3ccb-de30-6e54",
+      "name": "Dialogus",
+      "old": 40,
+      "pts": 30
+    },
+    {
+      "id": "76b1-f4d1-b2f0-6949",
+      "name": "Dogmata",
+      "old": 45,
+      "pts": 35
+    },
+    {
+      "id": "d929-b22d-3040-9707",
+      "name": "Dominion Squad",
+      "old": 90,
+      "pts": 100
+    },
+    {
+      "id": "684e-4dd3-340a-23ee",
+      "name": "Exorcist",
+      "old": 175,
+      "pts": 180
+    },
+    {
+      "id": "3ad3-558b-29f9-2e45",
+      "name": "Imagifier",
+      "old": 55,
+      "pts": 45
+    },
+    {
+      "id": "1001-80ff-c9a8-5d9b",
+      "name": "Immolator",
+      "old": 100,
+      "pts": 110
+    },
+    {
+      "id": "7188-4d20-8216-c68a",
+      "name": "Morvenn Vahl",
+      "old": 215,
+      "pts": 245
+    },
+    {
+      "id": "e75d-a7ac-7fcc-d302",
+      "name": "Paragon Warsuits",
+      "old": 165,
+      "pts": 185
+    },
+    {
+      "id": "e50-ed9a-722a-e69",
+      "name": "Multi-melta",
+      "old": 10,
+      "pts": 5
+    },
+    {
+      "id": "9403-6ce4-fcc2-e5e8",
+      "name": "Multi-melta",
+      "old": 10,
+      "pts": 5
+    },
+    {
+      "id": "21f1-8ed6-52c6-54c7",
+      "name": "Saint Celestine",
+      "old": 135,
+      "pts": 125
+    },
+    {
+      "id": "52c7-3f6b-cece-8101",
+      "name": "Sororitas Rhino",
+      "old": 65,
+      "pts": 75
+    },
+    {
+      "id": "9f5f-d769-7900-c8a1",
+      "name": "Triumph of Saint Katherine",
+      "old": 245,
+      "pts": 260
+    },
+    {
+      "id": "e59a-2a90-e102-940f",
+      "name": "Intranzia Fraye",
+      "old": 135,
+      "pts": 155
+    },
+    {
+      "id": "ad43-4753-3b84-776a",
+      "name": "Catechism of Divine Penitence",
+      "old": 20,
+      "pts": 15
+    },
+    {
+      "id": "e77d-7180-7b77-4c42",
+      "name": "Psalm of Righteous Judgement",
+      "old": 30,
+      "pts": 20
+    },
+    {
+      "id": "0491-e21f-9916-6799",
+      "name": "Refrain of Enduring Faith",
+      "old": 25,
+      "pts": 15
+    },
+    {
+      "id": "bd97-06c3-a527-9a3e",
+      "name": "Symphonic Payload",
+      "old": 10,
+      "pts": 15
+    }
+  ]
+}

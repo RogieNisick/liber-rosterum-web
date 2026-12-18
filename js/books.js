@@ -134,6 +134,17 @@
     },
     drop: function (key, cb) { del(key).then(function () { cb('ok'); }, function (e) { cb(errText(e)); }); },
 
+    /** Скачать официальный бесплатный PDF в IndexedDB (при CORS-ограничении возвращает ERR:...). */
+    download: function (id, url, pages, cb) {
+      fetch(url).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.blob();
+      }).then(function (blob) {
+        if (!blob || blob.size < 1000) throw new Error('пустой файл');
+        return put(id, { blob: blob, pages: pages || 0 }).then(function () { cb(String(blob.size)); });
+      }).catch(function (e) { cb(errText(e)); });
+    },
+
     open: function (id, cb) {
       if (docs[id]) { cb(String(docs[id].numPages)); return; }
       Promise.all([pdfjs(), get(id)]).then(function (a) {
