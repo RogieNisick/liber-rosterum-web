@@ -433,5 +433,10 @@
   "code": 116,
   "name": "4.77",
   "notes": "• Ересь Хоруса: на карточках юнитов теперь отображаются условные правила доктрин когорт Solar Auxilia — в том числе хаоситских (Sublime Cohort: Disciples of Pain и Fast; Fateweaver Cohort: Servants of the Empyrean и Convocators) и Oblitum Pattern (Imperial Writ), а также аналогичные правила у Imperialis Militia и Mechanicum.\n• Шпаргалка и чеклист боя: теперь учитывают условные трейты отрядов (Slaanesh, Tzeentch, Psyker, Talons of the Emperor и др.).\n• Подсказка для Solar Auxilia: доктрины Слаанеш и Тзинча (Sublime Cohort, Fateweaver Cohort) появляются в Cohort Doctrine после переключения Allegiance на Traitor."
+  },
+ {
+  "code": 117,
+  "name": "4.78",
+  "notes": "• Ростер: кнопка «＋ Юнит» перенесена в начало списка юнитов детачмента/армии (сразу под шапкой и слотами) — больше не нужно листать в самый низ, чтобы добавить новый отряд."
  }
 ]
