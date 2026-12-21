@@ -2,8 +2,12 @@
 // поисковые индексы library/*.idx.gz распаковываются через DecompressionStream. Книги пользователь загружает сам.
 // Вызывается из lrshim/Books.java.
 (function () {
-  var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-  var dbp = null, docs = {}, libP = null, tmpN = 0;
+  var PDFJS_CDNS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/',
+    'https://unpkg.com/pdfjs-dist@3.11.174/build/'
+  ];
+  var dbp = null, docs = {}, libP = null, tmpN = 0, blobUrls = {};
 
   function db() {
     if (!dbp) dbp = new Promise(function (ok, err) {
@@ -21,17 +25,38 @@
   function del(k) { return store('readwrite').then(function (s) { return wrap(s.delete(k)); }); }
   function errText(e) { return 'ERR:' + (e && e.message ? e.message : e); }
 
+  function loadScript(url) {
+    return new Promise(function (ok, err) {
+      var s = document.createElement('script');
+      s.src = url;
+      s.onload = ok;
+      s.onerror = function () { err(new Error('Не удалось загрузить ' + url)); };
+      document.head.appendChild(s);
+    });
+  }
+
   function pdfjs() {
     if (!libP) {
-      libP = new Promise(function (ok, err) {
-        var s = document.createElement('script');
-        s.src = PDFJS + 'pdf.min.js';
-        s.onload = ok;
-        s.onerror = function () { libP = null; err(new Error('Не загрузилась pdf.js (нужен интернет)')); };
-        document.head.appendChild(s);
-      }).then(function () { return fetch(PDFJS + 'pdf.worker.min.js'); })
-        .then(function (r) { return r.blob(); })
-        .then(function (b) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(b); return window.pdfjsLib; });
+      var tryIdx = function (idx) {
+        if (idx >= PDFJS_CDNS.length) {
+          libP = null;
+          return Promise.reject(new Error('Не загрузилась pdf.js (нужен интернет или заблокированы CDN)'));
+        }
+        var base = PDFJS_CDNS[idx];
+        return loadScript(base + 'pdf.min.js').then(function () {
+          if (!window.pdfjsLib) throw new Error('pdfjsLib missing');
+          return fetch(base + 'pdf.worker.min.js');
+        }).then(function (r) {
+          if (!r.ok) throw new Error('worker HTTP ' + r.status);
+          return r.blob();
+        }).then(function (b) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(b);
+          return window.pdfjsLib;
+        }).catch(function () {
+          return tryIdx(idx + 1);
+        });
+      };
+      libP = tryIdx(0);
     }
     return libP;
   }
@@ -115,7 +140,7 @@
             return entries.reduce(function (c2, en) {
               return c2.then(function () {
                 step('Проверяю: ' + en.name);
-                return pageCount(en.blob).catch(function () { return -1; }).then(function (pages) {
+                return pageCount(en.blob).catch(function () { return 0; }).then(function (pages) {
                   var key = 'tmp:' + (++tmpN);
                   return put(key, { blob: en.blob, pages: pages }).then(function () { out.push(key + '\t' + en.name + '\t' + pages); });
                 });
@@ -151,6 +176,15 @@
         if (!a[1] || !a[1].blob) throw new Error('Книга не найдена');
         return a[1].blob.arrayBuffer().then(function (buf) { return a[0].getDocument({ data: new Uint8Array(buf) }).promise; });
       }).then(function (doc) { docs[id] = doc; cb(String(doc.numPages)); }, function (e) { cb(errText(e)); });
+    },
+    blobUrl: function (id, cb) {
+      if (blobUrls[id]) { cb(blobUrls[id]); return; }
+      get(id).then(function (v) {
+        if (!v || !v.blob) throw new Error('Книга не найдена');
+        var u = URL.createObjectURL(v.blob);
+        blobUrls[id] = u;
+        cb(u);
+      }).catch(function (e) { cb(errText(e)); });
     },
     close: function (id) { var d = docs[id]; if (d) { delete docs[id]; try { d.destroy(); } catch (e) { } } },
 

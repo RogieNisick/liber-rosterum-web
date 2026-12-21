@@ -119,6 +119,8 @@
   var ed = {
     roster: null,
     tab: 'edit', // edit | org | print
+    stageMode: 'unit', // unit | catalog | summary
+    unitNarrowTab: 'sheet', // build | sheet (для экранов < 1180px)
     activeForceId: null,
     slotFilter: null,
     slotFilterName: '',
@@ -127,7 +129,7 @@
     collapsedSlots: {},
     selectedSelId: null,
     unit: null,
-    inspTab: 'all', // all | gear | stats
+    inspTab: 'all',
     expandedGroups: {},
     openRule: null,
     dropOpen: false,
@@ -135,6 +137,8 @@
     printOpts: { loadout: true, stats: true, rules: true, compact: false },
     printData: null
   };
+  var libLookupSeq = 0;
+  var libLookupCbs = {};
   var transCallbacks = {};
   var transSeq = 0;
 
@@ -303,11 +307,14 @@
       ed.printData = null;
       ed.expandedGroups = {};
       ed.activeForceId = pickDefaultForceId(r);
-      // Автоматически выберем первый юнит, если он есть — сразу видно мощь 3-колоночного инспектора!
+      // Если в ростере есть юниты — сразу открываем полноразмерный Даташит первого; если пуст — сразу Каталог
       var firstSel = findFirstUnitId(r);
       if (firstSel != null) {
         ed.selectedSelId = firstSel;
-        try { ed.unit = api('unit', { sel: firstSel }); } catch (err) { ed.unit = null; }
+        ed.stageMode = 'unit';
+        try { ed.unit = api('unit', { sel: firstSel }); } catch (err) { ed.unit = null; ed.stageMode = 'summary'; }
+      } else {
+        ed.stageMode = 'catalog';
       }
       setScreen('editor', r.name || 'Редактор ростера', true);
       renderEditorFull();
@@ -325,12 +332,27 @@
     if (!r || !r.forces) return null;
     for (var i = 0; i < r.forces.length; i++) {
       var f = r.forces[i];
-      if (!f.groups) continue;
+      if (f.container || !f.groups) continue;
       for (var g = 0; g < f.groups.length; g++) {
         if (f.groups[g].units && f.groups[g].units.length) return f.groups[g].units[0].id;
       }
     }
     return null;
+  }
+  function findUnitSlotIcon(r, selId) {
+    if (!r || !r.forces || selId == null) return '';
+    for (var i = 0; i < r.forces.length; i++) {
+      var f = r.forces[i];
+      if (!f.groups) continue;
+      for (var g = 0; g < f.groups.length; g++) {
+        var gr = f.groups[g];
+        if (!gr.units) continue;
+        for (var j = 0; j < gr.units.length; j++) {
+          if (gr.units[j].id === selId) return gr.icon || '';
+        }
+      }
+    }
+    return '';
   }
   function forceExists(r, fid) {
     if (!r || !r.forces) return false;
@@ -786,74 +808,174 @@
 
     host.innerHTML =
       '<div class="ed-cols">' +
-        '<section class="ed-col ed-col-cat" aria-label="Каталог юнитов">' +
+        '<section class="ed-col ed-col-army" aria-label="Состав армии">' +
           '<div class="col-head">' +
-            '<div class="col-head-row"><span class="col-title">Каталог юнитов</span><span id="catForceWrap"></span></div>' +
-            '<div class="search-wrap" style="max-width:none"><span class="ico">' + svgIco('search') + '</span>' +
-              '<input class="field field-sm" id="catSearch" placeholder="Поиск юнита… (Ctrl+K)" value="' + esc(ed.search) + '"></div>' +
-            '<div id="catFilterBar" hidden></div>' +
+            '<div class="col-head-row"><span class="col-title">Состав армии</span><span id="armyCountMeta" style="font-size:11px;color:var(--muted)"></span></div>' +
+            '<div class="army-actions">' +
+              '<button class="btn btn-gold btn-sm btn-primary-add" id="btnToggleCatalog" title="Открыть/закрыть каталог (Ctrl+K)">+ Добавить юнита</button>' +
+              '<button class="btn btn-sm btn-ghost" id="btnShowSummary" title="Командная сводка и проверка правил">Сводка</button>' +
+              '<button class="btn btn-sm btn-ghost" id="btnAddDetQuick" title="Добавить детачмент">+ Дет.</button>' +
+            '</div>' +
           '</div>' +
-          '<div class="col-body" id="catBody"></div>' +
-        '</section>' +
-        '<section class="ed-col ed-col-tree" aria-label="Состав ростера">' +
-          '<div class="col-head"><div class="col-head-row"><span class="col-title">Структура армии</span>' +
-            '<span style="font-size:11.5px;color:var(--muted)">Клик по юниту — редактировать справа</span></div></div>' +
           '<div class="col-body" id="treeBody"></div>' +
         '</section>' +
-        '<section class="ed-col ed-col-insp" id="inspCol" aria-label="Инспектор юнита"></section>' +
+        '<section class="ed-col ed-col-stage" id="edStage" aria-label="Рабочий стол редактора"></section>' +
       '</div>';
 
-    var cs = $('#catSearch', host);
-    if (cs) cs.addEventListener('input', function () { ed.search = cs.value; renderCatalogColumn(); });
+    var bt = $('#btnToggleCatalog', host);
+    if (bt) bt.onclick = function () {
+      if (ed.stageMode === 'catalog') {
+        ed.stageMode = ed.unit ? 'unit' : 'summary';
+      } else {
+        ed.stageMode = 'catalog';
+      }
+      syncArmyHeadButtons();
+      renderStage();
+      if (ed.stageMode === 'catalog') {
+        setTimeout(function () { var cs = $('#catSearch', deskApp); if (cs) cs.focus(); }, 30);
+      }
+    };
+    var bs = $('#btnShowSummary', host);
+    if (bs) bs.onclick = function () {
+      ed.stageMode = 'summary';
+      ed.openRule = null;
+      syncArmyHeadButtons();
+      renderStage();
+    };
+    var bd = $('#btnAddDetQuick', host);
+    if (bd) bd.onclick = function () {
+      var fid = pickDefaultForceId(ed.roster);
+      var f0 = (ed.roster && ed.roster.forces || [])[0];
+      openDetModal(fid, f0 ? f0.catId : '', false);
+    };
 
-    renderCatalogForceSelect();
-    renderCatalogColumn();
+    syncArmyHeadButtons();
     renderTreeColumn();
-    renderInspectorColumn();
+    renderStage();
   }
 
-  function renderCatalogForceSelect() {
-    var wrap = $('#catForceWrap', deskApp);
-    if (!wrap || !ed.roster) return;
+  function syncArmyHeadButtons() {
+    var bt = $('#btnToggleCatalog', deskApp);
+    if (bt) {
+      var isCat = ed.stageMode === 'catalog';
+      bt.textContent = isCat ? '✕ Закрыть каталог' : '+ Добавить юнита';
+      bt.classList.toggle('btn-gold', !isCat);
+      bt.classList.toggle('btn-ghost', isCat);
+    }
+    var bs = $('#btnShowSummary', deskApp);
+    if (bs) bs.classList.toggle('active', ed.stageMode === 'summary');
+    var meta = $('#armyCountMeta', deskApp);
+    if (meta && ed.roster) {
+      var uCnt = 0;
+      (ed.roster.forces || []).forEach(function (f) {
+        (f.groups || []).forEach(function (g) { uCnt += (g.units || []).length; });
+      });
+      meta.textContent = uCnt + ' ' + plural(uCnt, 'юнит', 'юнита', 'юнитов');
+    }
+  }
+
+  function renderStage() {
+    var stage = $('#edStage', deskApp);
+    if (!stage) return;
+    if (ed.costTimer) { clearTimeout(ed.costTimer); ed.costTimer = 0; }
+    syncArmyHeadButtons();
+    if (ed.stageMode === 'catalog') { renderCatalogStage(stage); return; }
+    if (ed.stageMode === 'unit' && ed.unit) { renderUnitStage(stage); return; }
+    renderSummaryStage(stage);
+  }
+
+  // совместимость со старыми вызовами внутри редактора
+  function renderCatalogForceSelect() { }
+  function renderCatalogColumn() { if (ed.stageMode === 'catalog') renderCatalogStage($('#edStage', deskApp)); }
+  function renderInspectorColumn() { if (ed.stageMode !== 'catalog') renderStage(); }
+
+  function renderCatalogStage(stage) {
+    if (!stage || !ed.roster) return;
+    if (!forceExists(ed.roster, ed.activeForceId)) ed.activeForceId = pickDefaultForceId(ed.roster);
     var dets = (ed.roster.forces || []).filter(function (f) { return !f.container; });
     if (!dets.length) dets = ed.roster.forces || [];
-    if (dets.length <= 1) {
-      wrap.innerHTML = dets[0] ? '<span style="font-size:11px;color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(dets[0].title) + '</span>' : '';
-      return;
+    var curForce = dets.filter(function (f) { return f.id === ed.activeForceId; })[0] || dets[0];
+    var detPills = dets.length > 1
+      ? '<div class="cat-det-pills">' + dets.map(function (f) {
+          return '<button class="cat-det-pill' + (f.id === ed.activeForceId ? ' active' : '') + '" data-cat-force="' + f.id + '">' + esc(f.title) + ' <small style="opacity:.7">(' + esc(f.ptsText) + ')</small></button>';
+        }).join('') + '</div>'
+      : (curForce ? '<span style="font-size:12.5px;color:var(--gold-2);font-weight:600">' + esc(curForce.title) + '</span>' : '');
+
+    var slotBar = '';
+    if (curForce && curForce.slots && curForce.slots.length) {
+      slotBar = '<div class="cat-slot-bar">' +
+        '<button class="slot-chip' + (!ed.slotFilter ? ' active' : '') + '" data-cat-slot="" data-cat-sname="">Все слоты</button>' +
+        curForce.slots.map(function (s) {
+          var lim = s.max >= 0 ? (s.count + '/' + s.max) : String(s.count);
+          return '<button class="slot-chip' + (s.bad ? ' bad' : '') + (ed.slotFilter === s.catId ? ' active' : '') + '" data-cat-slot="' + esc(s.catId) + '" data-cat-sname="' + esc(s.name) + '">' +
+            (s.icon ? '<img src="art/slot_' + esc(s.icon) + '.png" alt="">' : '') +
+            '<span>' + esc(s.name) + '</span><b>' + esc(lim) + '</b></button>';
+        }).join('') + '</div>';
     }
-    wrap.innerHTML = '<select class="field field-sm" id="catForceSel" style="height:24px;font-size:11.5px;padding:0 6px;max-width:155px">' +
-      dets.map(function (f) {
-        return '<option value="' + f.id + '"' + (f.id === ed.activeForceId ? ' selected' : '') + '>' + esc(f.title) + '</option>';
-      }).join('') + '</select>';
-    var sel = $('#catForceSel', wrap);
-    if (sel) sel.addEventListener('change', function () {
-      ed.activeForceId = Number(sel.value);
-      ed.slotFilter = null;
-      ed.slotFilterName = '';
-      renderCatalogColumn();
-      renderTreeColumn();
-    });
+
+    stage.innerHTML =
+      '<div class="stage-head">' +
+        '<div class="stage-head-row">' +
+          '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+            '<span class="stage-title">КАТАЛОГ ЮНИТОВ</span>' + detPills +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            (ed.unit ? '<button class="btn btn-sm btn-ghost" id="btnCatBackUnit">← К юниту: ' + esc(ed.unit.name) + '</button>' : '') +
+            '<button class="btn btn-sm btn-ghost" id="btnCatClose">✕ Закрыть (Esc)</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="search-wrap" style="max-width:none;width:100%"><span class="ico">' + svgIco('search') + '</span>' +
+          '<input class="field field-sm" id="catSearch" placeholder="Поиск юнита по названию или роли… (Ctrl+K)" value="' + esc(ed.search) + '"></div>' +
+        slotBar +
+      '</div>' +
+      '<div class="cat-body-stage" id="catBody"></div>';
+
+    var cs = $('#catSearch', stage);
+    if (cs) cs.addEventListener('input', function () { ed.search = cs.value; fillCatalogGrid(); });
+    var bBack = $('#btnCatBackUnit', stage);
+    if (bBack) bBack.onclick = function () { ed.stageMode = 'unit'; renderStage(); };
+    var bClose = $('#btnCatClose', stage);
+    if (bClose) bClose.onclick = function () { ed.stageMode = ed.unit ? 'unit' : 'summary'; renderStage(); };
+
+    stage.onclick = function (e) {
+      var fp = e.target.closest('[data-cat-force]');
+      if (fp) {
+        ed.activeForceId = Number(fp.getAttribute('data-cat-force'));
+        ed.slotFilter = null; ed.slotFilterName = '';
+        renderTreeColumn();
+        renderCatalogStage(stage);
+        return;
+      }
+      var sp = e.target.closest('[data-cat-slot]');
+      if (sp) {
+        ed.slotFilter = sp.getAttribute('data-cat-slot') || null;
+        ed.slotFilterName = sp.getAttribute('data-cat-sname') || '';
+        renderTreeColumn();
+        renderCatalogStage(stage);
+        return;
+      }
+      var tog = e.target.closest('[data-toggle-slot]');
+      if (tog) {
+        var k = tog.getAttribute('data-toggle-slot');
+        ed.collapsedSlots[k] = !ed.collapsedSlots[k];
+        fillCatalogGrid();
+        return;
+      }
+      var card = e.target.closest('[data-add-key]');
+      if (card) {
+        addUnitFromCatalog(card.getAttribute('data-add-key'));
+      }
+    };
+
+    fillCatalogGrid();
   }
 
-  function renderCatalogColumn() {
+  function fillCatalogGrid() {
     var body = $('#catBody', deskApp);
-    var fbar = $('#catFilterBar', deskApp);
     if (!body || !ed.roster) return;
     if (ed.costTimer) { clearTimeout(ed.costTimer); ed.costTimer = 0; }
-    if (!forceExists(ed.roster, ed.activeForceId)) ed.activeForceId = pickDefaultForceId(ed.roster);
-    if (fbar) {
-      if (ed.slotFilter) {
-        fbar.hidden = false;
-        fbar.innerHTML = '<button class="slot-filter-chip" id="clearSlotFilter">Слот: ' + esc(ed.slotFilterName || ed.slotFilter) + ' ✕</button>';
-        var cb = $('#clearSlotFilter', fbar);
-        if (cb) cb.addEventListener('click', function () { ed.slotFilter = null; ed.slotFilterName = ''; renderCatalogColumn(); renderTreeColumn(); });
-      } else {
-        fbar.hidden = true;
-        fbar.innerHTML = '';
-      }
-    }
     if (ed.activeForceId == null) {
-      body.innerHTML = '<div style="padding:20px;color:var(--muted);text-align:center">Добавьте детачмент, чтобы выбирать юниты.</div>';
+      body.innerHTML = '<div style="padding:28px;color:var(--muted);text-align:center">Добавьте детачмент, чтобы выбирать юниты.</div>';
       return;
     }
     var prevScroll = body.scrollTop;
@@ -867,19 +989,19 @@
     ed.picker = data;
     var groups = data.groups || [];
     if (!groups.length) {
-      body.innerHTML = '<div style="padding:24px 12px;color:var(--muted);text-align:center">' +
+      body.innerHTML = '<div style="padding:32px 16px;color:var(--muted);text-align:center">' +
         (ed.search ? 'Нет юнитов по запросу «' + esc(ed.search) + '».' : 'В этом детачменте нет доступных юнитов.') + '</div>';
       return;
     }
     var missingCostKeys = [];
-    var html = groups.map(function (g) {
+    body.innerHTML = groups.map(function (g) {
       var gKey = ed.activeForceId + ':' + g.catId;
       var collapsed = !ed.search && !ed.slotFilter && !!ed.collapsedSlots[gKey];
       var limTxt = g.max >= 0 ? (g.count + ' / ' + g.max) : String(g.count);
       var icoHtml = g.icon ? '<img class="cat-slot-ico" src="art/slot_' + esc(g.icon) + '.png" alt="">' : '';
-      var rowsHtml = collapsed ? '' : '<div class="cat-list">' + g.units.map(function (u) {
+      var rowsHtml = collapsed ? '' : '<div class="cat-grid">' + g.units.map(function (u) {
         if (u.costText == null) missingCostKeys.push(u.key);
-        return '<div class="cat-row" data-add-key="' + esc(u.key) + '" title="Добавить ' + esc(u.name) + '">' +
+        return '<div class="cat-card" data-add-key="' + esc(u.key) + '" title="Добавить ' + esc(u.name) + '">' +
           '<span class="cat-row-name">' + esc(u.name) + '</span>' +
           '<span class="cat-row-pts" data-cost-key="' + esc(u.key) + '">' + (u.costText != null ? esc(u.costText) : '…') + '</span>' +
           '<button class="cat-row-add" type="button" aria-label="Добавить">+</button>' +
@@ -891,32 +1013,16 @@
           '<span class="cat-group-cnt' + (g.bad ? ' bad' : '') + '">' + esc(limTxt) + '</span>' +
         '</button>' + rowsHtml + '</div>';
     }).join('');
-    body.innerHTML = html;
     body.scrollTop = prevScroll;
-
-    body.onclick = function (e) {
-      var tog = e.target.closest('[data-toggle-slot]');
-      if (tog) {
-        var k = tog.getAttribute('data-toggle-slot');
-        ed.collapsedSlots[k] = !ed.collapsedSlots[k];
-        renderCatalogColumn();
-        return;
-      }
-      var row = e.target.closest('[data-add-key]');
-      if (row) {
-        addUnitFromCatalog(row.getAttribute('data-add-key'));
-      }
-    };
-
     if (missingCostKeys.length) schedulePickerCosts(ed.activeForceId, missingCostKeys);
   }
 
   function schedulePickerCosts(forceId, keys) {
-    var batch = keys.slice(0, 12);
-    var rest = keys.slice(12);
+    var batch = keys.slice(0, 14);
+    var rest = keys.slice(14);
     ed.costTimer = setTimeout(function () {
       ed.costTimer = 0;
-      if (currentScreen !== 'editor' || ed.tab !== 'edit' || ed.activeForceId !== forceId) return;
+      if (currentScreen !== 'editor' || ed.tab !== 'edit' || ed.stageMode !== 'catalog' || ed.activeForceId !== forceId) return;
       try {
         var map = api('pickerCosts', { force: forceId, keys: batch });
         var body = $('#catBody', deskApp);
@@ -943,9 +1049,15 @@
       ed.openRule = null;
       ed.printData = null;
       updateEditorHeaderOnly();
-      renderCatalogColumn();
       renderTreeColumn();
-      renderInspectorColumn();
+      // Каталог остаётся открытым для быстрого набора армии; обновляем только счётчики и кнопку перехода
+      if (ed.stageMode === 'catalog') {
+        var st = $('#edStage', deskApp);
+        if (st) renderCatalogStage(st);
+      } else {
+        renderStage();
+      }
+      if (res.unit && res.unit.name) toast('Добавлено: ' + res.unit.name);
     } catch (err) { toast(err.message || 'Не удалось добавить юнит'); }
   }
 
@@ -1004,19 +1116,20 @@
             }).join('');
         }).join('');
       } else if (!f.container) {
-        groupsHtml = '<div style="padding:12px 10px;font-size:12px;color:var(--muted)">Юнитов пока нет — выберите их в каталоге слева.</div>';
+        groupsHtml = '<div style="padding:10px 10px;font-size:12px;color:var(--muted)">Юнитов пока нет — нажмите «+ Добавить юнита» или слот выше.</div>';
       }
 
       return '<div class="' + cls + '" style="--fac-accent:' + esc(f.accent || '#cfa85b') + '">' +
         '<div class="force-hd" data-pick-force="' + f.id + '" data-is-cont="' + (f.container ? '1' : '0') + '">' +
           '<div class="force-hd-info">' +
             '<div class="force-title"><span>' + esc(f.title) + '</span>' +
-              (!f.container && isActive ? '<span class="force-active-pill">Каталог</span>' : '') +
+              (!f.container && isActive && ed.stageMode === 'catalog' ? '<span class="force-active-pill">Каталог</span>' : '') +
             '</div>' +
             (f.sub ? '<div class="force-sub">' + esc(f.sub) + '</div>' : '') +
           '</div>' +
           '<div class="force-hd-right">' +
             '<span class="force-pts">' + esc(f.ptsText) + ' оч.</span>' +
+            (!f.container ? '<button class="icon-mini" data-force-add-u="' + f.id + '" title="Добавить юнита в этот детачмент">+</button>' : '') +
             (f.canAddDet ? '<button class="btn btn-xs btn-ghost" data-force-det="' + f.id + '" data-force-cat="' + esc(f.catId) + '" data-force-ally="' + (f.allied ? '1' : '0') + '" title="Добавить детачмент">+ Дет.</button>' : '') +
             (f.canDelete ? '<button class="icon-mini danger" data-del-force="' + f.id + '" data-force-title="' + esc(f.title) + '" title="Удалить силу"><span class="ico">' + svgIco('trash') + '</span></button>' : '') +
           '</div>' +
@@ -1030,18 +1143,28 @@
     body.scrollTop = prevScroll;
 
     body.onclick = function (e) {
+      var fau = e.target.closest('[data-force-add-u]');
+      if (fau) {
+        e.stopPropagation();
+        ed.activeForceId = Number(fau.getAttribute('data-force-add-u'));
+        ed.slotFilter = null; ed.slotFilterName = '';
+        ed.stageMode = 'catalog';
+        renderTreeColumn();
+        renderStage();
+        setTimeout(function () { var cs = $('#catSearch', deskApp); if (cs) cs.focus(); }, 30);
+        return;
+      }
       var delSel = e.target.closest('[data-del-sel]');
       if (delSel) {
         e.stopPropagation();
         var sid = Number(delSel.getAttribute('data-del-sel'));
         try {
           ed.roster = api('delSel', { sel: sid });
-          if (ed.selectedSelId === sid) { ed.selectedSelId = null; ed.unit = null; ed.openRule = null; }
+          if (ed.selectedSelId === sid) { ed.selectedSelId = null; ed.unit = null; ed.openRule = null; if (ed.stageMode === 'unit') ed.stageMode = 'summary'; }
           ed.printData = null;
           updateEditorHeaderOnly();
-          renderCatalogColumn();
           renderTreeColumn();
-          renderInspectorColumn();
+          renderStage();
         } catch (err) { toast(err.message); }
         return;
       }
@@ -1071,16 +1194,12 @@
         e.stopPropagation();
         var fid = Number(sc.getAttribute('data-force-id'));
         var cid = sc.getAttribute('data-slot-filter');
-        if (ed.activeForceId === fid && ed.slotFilter === cid) {
-          ed.slotFilter = null; ed.slotFilterName = '';
-        } else {
-          ed.activeForceId = fid;
-          ed.slotFilter = cid;
-          ed.slotFilterName = sc.getAttribute('data-slot-name');
-        }
-        renderCatalogForceSelect();
-        renderCatalogColumn();
+        ed.activeForceId = fid;
+        ed.slotFilter = cid;
+        ed.slotFilterName = sc.getAttribute('data-slot-name');
+        ed.stageMode = 'catalog';
         renderTreeColumn();
+        renderStage();
         return;
       }
       var ca = e.target.closest('[data-cont-add]');
@@ -1091,10 +1210,11 @@
           ed.roster = cr.roster;
           ed.selectedSelId = cr.selId;
           ed.unit = cr.unit;
+          ed.stageMode = 'unit';
           ed.printData = null;
           updateEditorHeaderOnly();
           renderTreeColumn();
-          renderInspectorColumn();
+          renderStage();
         } catch (err) { toast(err.message); }
         return;
       }
@@ -1111,12 +1231,11 @@
           try {
             ed.roster = api('delForce', { force: Number(df.getAttribute('data-del-force')) });
             ed.selectedSelId = null; ed.unit = null; ed.openRule = null; ed.printData = null;
+            if (ed.stageMode === 'unit') ed.stageMode = 'summary';
             if (!forceExists(ed.roster, ed.activeForceId)) ed.activeForceId = pickDefaultForceId(ed.roster);
             updateEditorHeaderOnly();
-            renderCatalogForceSelect();
-            renderCatalogColumn();
             renderTreeColumn();
-            renderInspectorColumn();
+            renderStage();
           } catch (err) { toast(err.message); }
         });
         return;
@@ -1125,9 +1244,8 @@
       if (pf && pf.getAttribute('data-is-cont') !== '1') {
         ed.activeForceId = Number(pf.getAttribute('data-pick-force'));
         ed.slotFilter = null; ed.slotFilterName = '';
-        renderCatalogForceSelect();
-        renderCatalogColumn();
         renderTreeColumn();
+        if (ed.stageMode === 'catalog') renderStage();
       }
     };
   }
@@ -1137,25 +1255,21 @@
       ed.selectedSelId = selId;
       ed.unit = api('unit', { sel: selId });
       ed.openRule = null;
+      ed.stageMode = 'unit';
       renderTreeColumn();
-      renderInspectorColumn();
+      renderStage();
     } catch (err) { toast(err.message); }
   }
 
-  // ---- правая колонка: инспектор юнита (или сводка ростера)
-  function renderInspectorColumn() {
-    var col = $('#inspCol', deskApp);
-    if (!col) return;
-    var oldBody = col.querySelector('.insp-body');
-    var prevScroll = oldBody ? oldBody.scrollTop : 0;
+  // ---- правая панель: полноразмерный 2-колоночный Даташит юнита
+  function renderUnitStage(stage) {
+    if (!stage) return;
+    var oldBuild = stage.querySelector('.unit-col-build');
+    var oldSheet = stage.querySelector('.unit-col-sheet');
+    var prevBuildScroll = oldBuild ? oldBuild.scrollTop : 0;
+    var prevSheetScroll = oldSheet ? oldSheet.scrollTop : 0;
     var u = ed.unit;
-    if (!u) {
-      renderRosterSummaryInspector(col);
-      return;
-    }
-
-    var showGear = ed.inspTab === 'all' || ed.inspTab === 'gear';
-    var showStats = ed.inspTab === 'all' || ed.inspTab === 'stats';
+    if (!u) { renderSummaryStage(stage); return; }
 
     var errsHtml = (u.errors && u.errors.length) ? u.errors.map(function (er) {
       return '<div class="err-box"><div class="err-box-title">⚠ ' + esc(er.title) + '</div>' +
@@ -1164,7 +1278,7 @@
     }).join('') : '';
 
     var compHtml = '';
-    if (showGear && u.comp && u.comp.length) {
+    if (u.comp && u.comp.length) {
       compHtml = '<div class="insp-sec"><div class="insp-sec-hd"><span>Состав моделей</span></div>' +
         u.comp.map(function (mv) {
           var clumps = (mv.clumps || []).map(function (cl) {
@@ -1187,13 +1301,16 @@
         }).join('') + '</div>';
     }
 
-    var gearSecHtml = '';
-    if (showGear && u.gear) {
-      gearSecHtml = '<div class="insp-sec"><div class="insp-sec-hd"><span>' + esc(u.gearTitle || 'Опции и снаряжение') + '</span></div>' + gearHtml(u.gear) + '</div>';
-    }
+    var gearSecHtml = u.gear
+      ? '<div class="insp-sec"><div class="insp-sec-hd"><span>' + esc(u.gearTitle || 'Опции и снаряжение') + '</span></div>' + gearHtml(u.gear) + '</div>'
+      : '';
+
+    var buildEmpty = (!errsHtml && !compHtml && !gearSecHtml)
+      ? '<div style="padding:18px;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:8px;text-align:center">У этого юнита нет настраиваемых опций снаряжения.</div>'
+      : '';
 
     var profilesHtml = '';
-    if (showStats && u.profiles && u.profiles.length) {
+    if (u.profiles && u.profiles.length) {
       profilesHtml = u.profiles.map(function (sec) {
         return '<div class="insp-sec"><div class="insp-sec-hd"><span>' + esc(sec.type) + '</span></div>' +
           renderProfileSection(sec) + '</div>';
@@ -1201,63 +1318,96 @@
     }
 
     var rulesHtml = '';
-    if (showStats && u.rules && u.rules.length) {
-      rulesHtml = '<div class="insp-sec"><div class="insp-sec-hd"><span>Спецправила (' + u.rules.length + ')</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;letter-spacing:0">клик — текст и перевод</span></div>' +
+    if (u.rules && u.rules.length) {
+      rulesHtml = '<div class="insp-sec"><div class="insp-sec-hd"><span>Спецправила (' + u.rules.length + ')</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;letter-spacing:0">клик — текст, перевод и книга</span></div>' +
         '<div class="rule-chips">' + u.rules.map(function (rl) {
           var active = ed.openRule && ed.openRule.name === rl.name ? ' active' : '';
           return '<button class="rule-chip' + active + '" data-rule-name="' + esc(rl.name) + '">' + esc(rl.name) + '</button>';
-        }).join('') + '</div>' +
-        renderOpenRuleBox() + '</div>';
-    } else if (showStats && ed.openRule) {
-      rulesHtml = '<div class="insp-sec">' + renderOpenRuleBox() + '</div>';
+        }).join('') + '</div></div>';
     }
 
-    col.innerHTML =
-      '<div class="insp-sticky" style="--fac-accent:' + esc(u.accent || '#cfa85b') + '">' +
-        '<div class="insp-top-row">' +
+    var openRuleHtml = ed.openRule ? '<div class="insp-sec" id="openRuleAnchor">' + renderOpenRuleBox() + '</div>' : '';
+
+    var slotIco = findUnitSlotIcon(ed.roster, u.id);
+    var portraitHtml = u.photo
+      ? '<img class="up-photo" src="' + esc(u.photo) + '" alt="">'
+      : (slotIco ? '<img class="up-slot" src="art/slot_' + esc(slotIco) + '.png" alt="" onerror="this.style.display=\'none\'">' : '<span class="ico" style="width:26px;height:26px;color:var(--gold-2)">' + svgIco('rosters') + '</span>');
+
+    stage.innerHTML =
+      '<div class="unit-hero" style="--fac-accent:' + esc(u.accent || '#cfa85b') + '">' +
+        '<div class="unit-hero-left">' +
+          '<button class="unit-portrait" id="unitPortraitBtn" title="Нажмите, чтобы загрузить или сменить фото юнита">' + portraitHtml + '<span class="up-cam">📷</span></button>' +
           '<div style="min-width:0">' +
-            '<div class="insp-name">' + esc(u.name) + '</div>' +
-            '<div class="insp-sub">' + esc([u.slot, u.faction, u.models > 0 ? (u.models + ' ' + plural(u.models, 'модель', 'модели', 'моделей')) : ''].filter(Boolean).join(' · ')) + '</div>' +
-            (u.baseSize ? '<div style="font-size:11px;color:var(--muted);margin-top:2px;white-space:pre-line">' + esc(u.baseSize) + '</div>' : '') +
+            '<div class="unit-hero-name">' + esc(u.name) + '</div>' +
+            '<div class="unit-hero-sub">' +
+              '<span>' + esc([u.slot, u.faction, u.models > 0 ? (u.models + ' ' + plural(u.models, 'модель', 'модели', 'моделей')) : ''].filter(Boolean).join(' · ')) + '</span>' +
+              (u.baseSize ? '<span class="unit-base-badge">' + esc(u.baseSize.replace(/\n/g, ' · ')) + '</span>' : '') +
+            '</div>' +
           '</div>' +
-          '<div class="insp-pts">' + esc(u.ptsText) + ' <small style="font-size:13px;font-weight:400;color:var(--muted)">оч.</small></div>' +
         '</div>' +
-        '<div class="insp-bar-row">' +
-          '<div class="insp-subtabs">' +
-            '<button class="insp-subtab' + (ed.inspTab === 'all' ? ' active' : '') + '" data-insp-tab="all">Всё</button>' +
-            '<button class="insp-subtab' + (ed.inspTab === 'gear' ? ' active' : '') + '" data-insp-tab="gear">Опции</button>' +
-            '<button class="insp-subtab' + (ed.inspTab === 'stats' ? ' active' : '') + '" data-insp-tab="stats">Профили</button>' +
-          '</div>' +
-          '<div style="display:flex;gap:4px">' +
-            '<button class="btn btn-xs btn-ghost" id="inspDup" title="Дублировать юнит"><span class="ico">' + svgIco('copy') + '</span></button>' +
-            '<button class="btn btn-xs btn-danger" id="inspDel" title="Удалить юнит"><span class="ico">' + svgIco('trash') + '</span></button>' +
-            '<button class="btn btn-xs btn-ghost" id="inspClose" title="Сводка ростера">✕</button>' +
-          '</div>' +
+        '<div class="unit-hero-right">' +
+          '<div class="unit-hero-pts">' + esc(u.ptsText) + ' <small>оч.</small></div>' +
+          '<button class="btn btn-sm" id="inspBookBtn" title="Найти описание юнита в книгах правил">📖 В книге</button>' +
+          '<button class="btn btn-sm btn-gold" id="inspAddBtn" title="Открыть каталог юнитов">+ Юнит</button>' +
+          '<button class="btn btn-sm btn-ghost" id="inspDup" title="Дублировать юнит"><span class="ico">' + svgIco('copy') + '</span></button>' +
+          '<button class="btn btn-sm btn-danger" id="inspDel" title="Удалить юнит"><span class="ico">' + svgIco('trash') + '</span></button>' +
         '</div>' +
       '</div>' +
-      '<div class="insp-body" id="inspBody">' + errsHtml + compHtml + gearSecHtml + profilesHtml + rulesHtml + '</div>';
+      '<div class="unit-mob-tabs">' +
+        '<button class="insp-subtab' + (ed.unitNarrowTab === 'build' ? ' active' : '') + '" data-utab-btn="build">Сборка и опции</button>' +
+        '<button class="insp-subtab' + (ed.unitNarrowTab === 'sheet' ? ' active' : '') + '" data-utab-btn="sheet">Даташит и правила</button>' +
+      '</div>' +
+      '<div class="unit-workspace" data-utab="' + ed.unitNarrowTab + '">' +
+        '<div class="unit-col-build" id="unitBuildCol">' + errsHtml + compHtml + gearSecHtml + buildEmpty + '</div>' +
+        '<div class="unit-col-sheet" id="unitSheetCol">' + openRuleHtml + profilesHtml + rulesHtml + '</div>' +
+      '</div>';
 
-    var nb = $('#inspBody', col);
-    if (nb) nb.scrollTop = prevScroll;
+    var nb = $('#unitBuildCol', stage); if (nb) nb.scrollTop = prevBuildScroll;
+    var ns = $('#unitSheetCol', stage); if (ns) ns.scrollTop = prevSheetScroll;
 
-    col.onclick = function (e) {
-      var st = e.target.closest('[data-insp-tab]');
-      if (st) { ed.inspTab = st.getAttribute('data-insp-tab'); renderInspectorColumn(); return; }
-      if (e.target.closest('#inspClose')) { ed.selectedSelId = null; ed.unit = null; ed.openRule = null; renderTreeColumn(); renderInspectorColumn(); return; }
+    stage.onclick = function (e) {
+      var utb = e.target.closest('[data-utab-btn]');
+      if (utb) { ed.unitNarrowTab = utb.getAttribute('data-utab-btn'); renderUnitStage(stage); return; }
+      if (e.target.closest('#unitPortraitBtn')) {
+        try { api('pickUnitPhoto', { sel: u.id }); } catch (err) { toast(err.message); }
+        return;
+      }
+      if (e.target.closest('#inspBookBtn')) {
+        openBookLookupModal(u.name, u.factionFull || u.faction || '');
+        return;
+      }
+      if (e.target.closest('#inspAddBtn')) {
+        ed.stageMode = 'catalog';
+        ed.activeForceId = u.forceId;
+        renderTreeColumn();
+        renderStage();
+        setTimeout(function () { var cs = $('#catSearch', deskApp); if (cs) cs.focus(); }, 30);
+        return;
+      }
       if (e.target.closest('#inspDup')) {
         try {
           var res = api('dupSel', { sel: u.id });
           ed.roster = res.roster; ed.selectedSelId = res.selId; ed.unit = res.unit; ed.printData = null;
-          updateEditorHeaderOnly(); renderCatalogColumn(); renderTreeColumn(); renderInspectorColumn();
+          updateEditorHeaderOnly(); renderTreeColumn(); renderStage();
         } catch (err) { toast(err.message); }
         return;
       }
       if (e.target.closest('#inspDel')) {
         try {
           ed.roster = api('delSel', { sel: u.id });
-          ed.selectedSelId = null; ed.unit = null; ed.openRule = null; ed.printData = null;
-          updateEditorHeaderOnly(); renderCatalogColumn(); renderTreeColumn(); renderInspectorColumn();
+          ed.selectedSelId = null; ed.unit = null; ed.openRule = null; ed.printData = null; ed.stageMode = 'summary';
+          updateEditorHeaderOnly(); renderTreeColumn(); renderStage();
         } catch (err) { toast(err.message); }
+        return;
+      }
+      var lbOpen = e.target.closest('[data-open-lib-book]');
+      if (lbOpen) {
+        var bId = lbOpen.getAttribute('data-open-lib-book');
+        var pg = Number(lbOpen.getAttribute('data-open-lib-pg')) || 0;
+        var q = lbOpen.getAttribute('data-open-lib-q') || '';
+        if (window.LR_SCREENS && window.LR_SCREENS.openLibraryAt) {
+          window.LR_SCREENS.openLibraryAt({ bookId: bId, page: pg, q: q, hits: ed.openRule && ed.openRule.books });
+        }
         return;
       }
       var an = e.target.closest('[data-act-num]');
@@ -1296,7 +1446,7 @@
         var gk = gh.getAttribute('data-toggle-grp');
         var curOpen = gh.getAttribute('data-open') === '1';
         ed.expandedGroups[gk] = !curOpen;
-        renderInspectorColumn();
+        renderUnitStage(stage);
         return;
       }
       var rn = e.target.closest('[data-rule-name]');
@@ -1310,7 +1460,7 @@
         return;
       }
       var cr = e.target.closest('#btnCloseRule');
-      if (cr) { ed.openRule = null; renderInspectorColumn(); return; }
+      if (cr) { ed.openRule = null; renderUnitStage(stage); return; }
     };
   }
 
@@ -1396,13 +1546,23 @@
     return h;
   }
 
+  function renderTypeChips(typeLine) {
+    if (!typeLine) return '';
+    var parts = String(typeLine).split(/[,\(\)]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!parts.length) return '<span class="ds-type">' + esc(typeLine) + '</span>';
+    return '<span class="type-chips-wrap">' + parts.map(function (pt) {
+      return '<button class="type-chip" data-rule-name="' + esc(pt) + '" title="Открыть описание и ссылку в книге">' + esc(pt) + '</button>';
+    }).join('') + '</span>';
+  }
+
   function renderProfileSection(sec) {
     if (sec.kind === 'traits') {
       return '<div class="rule-chips">' + sec.items.map(function (t) {
         return '<button class="rule-chip" data-rule-name="' + esc(t.name) + '">' + esc(t.name) + '</button>';
       }).join('') + '</div>';
     }
-    return sec.items.map(function (it) {
+    var isWeapons = sec.items && sec.items.length > 0 && sec.items[0].kind === 'weapon';
+    var inner = sec.items.map(function (it) {
       if (it.kind === 'text') {
         return '<div class="ds-card"><div class="ds-name"><span>' + esc(it.name) + '</span></div>' +
           (it.fields || []).map(function (f) {
@@ -1428,10 +1588,30 @@
         return '<div class="ds-extra">' + (f.label ? '<b>' + esc(f.label) + '</b>' : '') + esc(f.text) + '</div>';
       }).join('');
       return '<div class="ds-card"><div class="ds-name"><span>' + esc(it.name) + '</span>' +
-        (it.typeLine ? '<span class="ds-type">' + esc(it.typeLine) + '</span>' : '') + '</div>' +
+        renderTypeChips(it.typeLine) + '</div>' +
         '<table class="stat-tbl"><thead><tr>' + th2 + '</tr></thead><tbody><tr>' + td2 + '</tr></tbody></table>' +
         (it.note ? '<div class="ds-note">' + esc(it.note) + '</div>' : '') + ex + '</div>';
     }).join('');
+    return isWeapons ? ('<div class="weapon-grid">' + inner + '</div>') : inner;
+  }
+
+  function renderBookHitsMini(books, query, loading) {
+    if (loading) return '<div class="rule-book-box"><div class="rule-book-hd">📖 В книгах правил</div><div style="font-size:12px;color:var(--muted)">Ищу по индексам книг…</div></div>';
+    if (!books || !books.length) {
+      return '<div class="rule-book-box"><div class="rule-book-hd">📖 В книгах правил</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+          '<span style="font-size:12px;color:var(--muted)">Не найдено в загруженных индексах</span>' +
+          '<button class="btn btn-xs btn-ghost" data-open-lib-book="" data-open-lib-pg="0" data-open-lib-q="' + esc(query || '') + '">Искать в Библиотеке →</button>' +
+        '</div></div>';
+    }
+    return '<div class="rule-book-box"><div class="rule-book-hd">📖 В книгах правил</div>' +
+      books.map(function (h) {
+        var meta = (h.section ? esc(h.section) + ' · ' : '') + (h.hasPdf ? 'PDF готов' : 'без PDF');
+        return '<div class="rule-book-row">' +
+          '<div class="rule-book-meta"><b>' + esc(h.bookTitle) + ' · стр. ' + (h.page + 1) + '</b><small>' + meta + '</small></div>' +
+          '<button class="btn btn-xs ' + (h.hasPdf ? 'btn-gold' : 'btn-ghost') + '" data-open-lib-book="' + esc(h.bookId) + '" data-open-lib-pg="' + h.page + '" data-open-lib-q="' + esc(query || '') + '">' + (h.hasPdf ? 'Открыть стр. ' + (h.page + 1) : 'В библиотеку') + '</button>' +
+        '</div>';
+      }).join('') + '</div>';
   }
 
   function renderOpenRuleBox() {
@@ -1444,16 +1624,97 @@
           '<button class="btn btn-xs btn-ghost" id="btnCloseRule">✕</button>' +
         '</div></div>' +
       '<div class="rule-pop-text">' + esc(rl.showRu && rl.ru ? rl.ru : rl.text) + '</div>' +
+      renderBookHitsMini(rl.books, rl.cleanName || rl.name, rl.booksLoading) +
     '</div>';
   }
 
   function openRuleInInspector(selId, name) {
-    if (ed.openRule && ed.openRule.name === name) { ed.openRule = null; renderInspectorColumn(); return; }
+    if (ed.openRule && ed.openRule.name === name) { ed.openRule = null; renderStage(); return; }
     try {
       var r = api('rule', { sel: selId, name: name });
-      ed.openRule = { name: r.name, text: r.text, ru: null, showRu: false, loading: false };
-      renderInspectorColumn();
+      var clean = r.cleanName || name.replace(/\s*\(.*/, '').trim();
+      var books = r.books || [];
+      ed.openRule = {
+        name: r.name, cleanName: clean, faction: r.faction || '', text: r.text,
+        ru: null, showRu: false, loading: false,
+        books: books, booksLoading: !r.libLoaded
+      };
+      ed.unitNarrowTab = 'sheet';
+      renderStage();
+      var sc = $('#unitSheetCol', deskApp);
+      if (sc) sc.scrollTop = 0;
+      if (!r.libLoaded) {
+        requestLibLookup(clean, r.faction || '', function (res) {
+          if (ed.openRule && ed.openRule.name === r.name) {
+            ed.openRule.books = (res && res.hits) || [];
+            ed.openRule.booksLoading = false;
+            if (currentScreen === 'editor' && ed.stageMode === 'unit') renderStage();
+          }
+        });
+      }
     } catch (err) { toast(err.message); }
+  }
+
+  function requestLibLookup(q, faction, cb) {
+    var reqId = 'lk_' + (++libLookupSeq);
+    try {
+      var res = api('libLookup', { q: q, faction: faction || '', reqId: reqId });
+      if (res && res.loaded) { cb(res); return; }
+      libLookupCbs[reqId] = cb;
+    } catch (e) { cb({ loaded: true, hits: [] }); }
+  }
+
+  function handleLibLookupResult(data) {
+    if (!data || !data.reqId) return;
+    var cb = libLookupCbs[data.reqId];
+    delete libLookupCbs[data.reqId];
+    if (cb) cb(data);
+  }
+
+  function openBookLookupModal(query, faction) {
+    var clean = String(query || '').replace(/\s*\(.*/, '').trim();
+    if (!clean) return;
+    openModal(
+      '<button class="modal-close" data-modal-close>✕</button>' +
+      '<div class="modal-cap">Библиотека правил</div><h3>📖 ' + esc(clean) + '</h3>' +
+      '<div id="bookLkBody" style="font-size:13px;color:var(--muted)">Ищу упоминания по индексам книг…</div>', 'booklk', true);
+    requestLibLookup(clean, faction || '', function (res) {
+      var body = $('#bookLkBody', modalRoot);
+      if (!body) return;
+      var hits = (res && res.hits) || [];
+      if (!hits.length) {
+        body.innerHTML = '<div style="margin-bottom:12px">В индексах книг не найдено точного совпадения «' + esc(clean) + '».</div>' +
+          '<button class="btn btn-gold btn-sm" id="bkLkGoSearch">Искать в Библиотеке →</button>';
+        var gs = $('#bkLkGoSearch', body);
+        if (gs) gs.onclick = function () {
+          closeModal();
+          if (window.LR_SCREENS && window.LR_SCREENS.openLibraryAt) window.LR_SCREENS.openLibraryAt({ q: clean });
+        };
+        return;
+      }
+      body.innerHTML = hits.map(function (h, idx) {
+        return '<div class="rule-book-row" style="margin-bottom:7px">' +
+          '<div class="rule-book-meta"><b>' + esc(h.bookTitle) + ' · стр. ' + (h.page + 1) + '</b>' +
+          '<small>' + esc(h.section ? (h.section + ' · ') : '') + esc(h.snippet || '') + '</small></div>' +
+          '<button class="btn btn-xs ' + (h.hasPdf ? 'btn-gold' : 'btn-ghost') + '" data-bklk-i="' + idx + '">' + (h.hasPdf ? 'Открыть стр. ' + (h.page + 1) : 'В библиотеку') + '</button>' +
+        '</div>';
+      }).join('') +
+      '<div class="modal-actions"><button class="btn btn-ghost btn-sm" id="bkLkAll">Все совпадения в Библиотеке →</button></div>';
+      var bAll = $('#bkLkAll', body);
+      if (bAll) bAll.onclick = function () {
+        closeModal();
+        if (window.LR_SCREENS && window.LR_SCREENS.openLibraryAt) window.LR_SCREENS.openLibraryAt({ q: clean });
+      };
+      body.onclick = function (e) {
+        var b = e.target.closest('[data-bklk-i]');
+        if (!b) return;
+        var h = hits[Number(b.getAttribute('data-bklk-i'))];
+        closeModal();
+        if (window.LR_SCREENS && window.LR_SCREENS.openLibraryAt) {
+          window.LR_SCREENS.openLibraryAt({ bookId: h.bookId, page: h.page, q: clean, hits: hits });
+        }
+      };
+    });
   }
 
   function translateOpenRule() {
@@ -1493,16 +1754,26 @@
     } catch (err) { toast(err.message); }
   }
 
-  function renderRosterSummaryInspector(col) {
+  function renderSummaryStage(stage) {
     var r = ed.roster;
+    if (!stage || !r) return;
     var lim = Math.max(1, r.limit || 1);
     var dets = (r.forces || []).filter(function (f) { return !f.container; });
+    var totalUnits = 0, totalModels = 0;
+    (r.forces || []).forEach(function (f) {
+      (f.groups || []).forEach(function (g) {
+        (g.units || []).forEach(function (u) {
+          totalUnits++;
+          totalModels += Number(u.models) || 0;
+        });
+      });
+    });
     var bars = dets.map(function (f) {
       var pct = Math.max(0, Math.min(100, ((f.pts || 0) / lim) * 100));
       return '<div class="sum-bar-row"><div class="sum-bar-hd"><span>' + esc(f.title) + '</span><b>' + esc(f.ptsText) + ' оч.</b></div>' +
         '<div class="sum-bar-track"><i style="width:' + pct.toFixed(1) + '%;background:' + esc(f.accent || 'var(--sys)') + '"></i></div></div>';
     }).join('');
-    var probs = (r.problems || []).slice(0, 8).map(function (p) {
+    var probs = (r.problems || []).map(function (p) {
       return '<div class="err-box" style="' + (p.error ? '' : 'background:var(--warn-soft);border-color:rgba(229,178,84,.4)') + '">' +
         '<div class="err-box-title" style="' + (p.error ? '' : 'color:var(--warn)') + '">' + (p.error ? '⚠ ' : 'ℹ ') + esc(p.title) + '</div>' +
         (p.detail ? '<div class="err-box-desc">' + esc(p.detail) + '</div>' : '') +
@@ -1510,24 +1781,56 @@
       '</div>';
     }).join('');
 
-    col.innerHTML =
-      '<div class="insp-sticky"><div class="insp-name">Сводка ростера</div>' +
-        '<div class="insp-sub">Выберите любой юнит в центре для настройки снаряжения и просмотра характеристик</div></div>' +
-      '<div class="insp-body">' +
-        '<div class="insp-sec"><div class="insp-sec-hd"><span>Распределение очков</span></div>' + (bars || '<div style="color:var(--muted)">Добавьте юниты из каталога слева.</div>') + '</div>' +
-        '<div class="insp-sec"><div class="insp-sec-hd"><span>Проверка правил</span></div>' +
-          (probs || '<div class="badge-ok" style="padding:8px 12px;font-size:12.5px">✓ Нарушений правил не обнаружено</div>') +
+    stage.innerHTML =
+      '<div class="stage-head"><div class="stage-head-row">' +
+        '<div><div class="stage-title">КОМАНДНАЯ СВОДКА</div><div style="font-size:12px;color:var(--text-dim)">Обзор ростера, баланс очков и проверка правил</div></div>' +
+        '<button class="btn btn-gold btn-sm" id="sumAddUnit">+ Добавить юнита</button>' +
+      '</div></div>' +
+      '<div class="cat-body-stage"><div class="sum-grid">' +
+        '<div class="sum-card">' +
+          '<div class="insp-sec-hd"><span>Численность и очки</span></div>' +
+          '<div class="sum-stats">' +
+            '<div class="sum-stat"><b>' + dets.length + '</b><span>Детачментов</span></div>' +
+            '<div class="sum-stat"><b>' + totalUnits + '</b><span>Юнитов</span></div>' +
+            '<div class="sum-stat"><b>' + esc(r.ptsText) + '</b><span>Из ' + esc(r.limitText) + ' оч.</span></div>' +
+          '</div>' +
+          (bars || '<div style="color:var(--muted);margin-bottom:12px">Добавьте юниты из каталога.</div>') +
+          '<div class="insp-sec-hd" style="margin-top:16px"><span>Быстрые действия</span></div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+            '<button class="btn btn-sm" data-sum-act="org">Схема OrgChart</button>' +
+            '<button class="btn btn-sm" data-sum-act="print">Лист и печать</button>' +
+            '<button class="btn btn-sm" data-sum-act="improve">Улучшить ростер</button>' +
+            '<button class="btn btn-sm" data-sum-act="battle">В битву</button>' +
+          '</div>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--muted);line-height:1.6">' +
-          '<b>Подсказки ПК-версии:</b><br>' +
-          '• <b>Ctrl+K</b> — быстрый поиск по каталогу юнитов<br>' +
-          '• Клик по чипу слота в детачменте фильтрует каталог<br>' +
-          '• Во вкладке «Лист и печать» можно распечатать ростер с профилями' +
+        '<div class="sum-card">' +
+          '<div class="insp-sec-hd"><span>Проверка правил</span></div>' +
+          (probs || '<div class="badge-ok" style="padding:10px 14px;font-size:13px">✓ Нарушений правил не обнаружено</div>') +
+          '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:16px">' +
+            '<b>Горячие клавиши:</b><br>' +
+            '• <b>Ctrl+K</b> или <b>/</b> — открыть просторный каталог юнитов<br>' +
+            '• <b>Esc</b> — вернуться из каталога к выбранному юниту<br>' +
+            '• Клик по любому чипу слота слева сразу фильтрует каталог<br>' +
+            '• Кнопка <b>📖 В книге</b> в даташите и правилах открывает страницу книги' +
+          '</div>' +
         '</div>' +
-      '</div>';
-    col.onclick = function (e) {
+      '</div></div>';
+
+    stage.onclick = function (e) {
+      if (e.target.closest('#sumAddUnit')) { ed.stageMode = 'catalog'; renderStage(); setTimeout(function () { var cs = $('#catSearch', deskApp); if (cs) cs.focus(); }, 30); return; }
       var ju = e.target.closest('[data-jump-unit]');
-      if (ju) selectUnit(Number(ju.getAttribute('data-jump-unit')));
+      if (ju) { selectUnit(Number(ju.getAttribute('data-jump-unit'))); return; }
+      var sa = e.target.closest('[data-sum-act]');
+      if (sa) {
+        var act = sa.getAttribute('data-sum-act');
+        if (act === 'org' || act === 'print') {
+          ed.tab = act;
+          Array.prototype.forEach.call(deskApp.querySelectorAll('[data-ed-tab]'), function (b) { b.classList.toggle('active', b.getAttribute('data-ed-tab') === act); });
+          renderEditorBody();
+        } else if (act === 'improve' || act === 'battle') {
+          goScreen(act);
+        }
+      }
     };
   }
 
@@ -1562,14 +1865,16 @@
       var os = e.target.closest('[data-org-sel]');
       if (os) {
         ed.tab = 'edit';
+        ed.stageMode = 'unit';
         ed.selectedSelId = Number(os.getAttribute('data-org-sel'));
-        try { ed.unit = api('unit', { sel: ed.selectedSelId }); } catch (err) { ed.unit = null; }
+        try { ed.unit = api('unit', { sel: ed.selectedSelId }); } catch (err) { ed.unit = null; ed.stageMode = 'summary'; }
         renderEditorFull();
         return;
       }
       var oa = e.target.closest('[data-org-add]');
       if (oa) {
         ed.tab = 'edit';
+        ed.stageMode = 'catalog';
         ed.activeForceId = Number(oa.getAttribute('data-org-force'));
         ed.slotFilter = oa.getAttribute('data-org-add');
         ed.slotFilterName = oa.getAttribute('data-org-sname');
@@ -1680,7 +1985,7 @@
     deskApp.innerHTML = '<div class="scroll-page"><div class="page-inner">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">' +
         '<div><h1 style="margin:0;font-family:var(--font-display);font-size:22px;color:var(--gold-3)">НАСТРОЙКИ</h1>' +
-        '<div style="font-size:12.5px;color:var(--text-dim)">Liber Rosterum ' + esc(s.version) + ' · ПК-версия (UI 4.81)</div></div>' +
+        '<div style="font-size:12.5px;color:var(--text-dim)">Liber Rosterum ' + esc(s.version) + ' · ПК-версия (UI 4.83)</div></div>' +
         '<button class="btn btn-ghost btn-sm" id="setBack">← Назад</button>' +
       '</div>' +
       '<div class="set-grid">' +
@@ -2246,20 +2551,28 @@
     var inInput = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
     if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
       if (currentScreen === 'editor' && ed.tab === 'edit') {
-        var cs = $('#catSearch', deskApp);
-        if (cs) { e.preventDefault(); cs.focus(); cs.select(); }
+        e.preventDefault();
+        if (ed.stageMode !== 'catalog') { ed.stageMode = 'catalog'; renderStage(); }
+        setTimeout(function () { var cs = $('#catSearch', deskApp); if (cs) { cs.focus(); cs.select(); } }, 20);
       }
       return;
     }
     if (e.key === '/' && !inInput && currentScreen === 'editor' && ed.tab === 'edit') {
-      var cs2 = $('#catSearch', deskApp);
-      if (cs2) { e.preventDefault(); cs2.focus(); }
+      e.preventDefault();
+      if (ed.stageMode !== 'catalog') { ed.stageMode = 'catalog'; renderStage(); }
+      setTimeout(function () { var cs2 = $('#catSearch', deskApp); if (cs2) cs2.focus(); }, 20);
       return;
     }
     if (e.key === 'Escape') {
       if (ae && (ae.id === 'lrin' || ae.id === 'lrta')) return;
       if (ed.dropOpen) { ed.dropOpen = false; var dm = $('#edDropMenu', deskApp); if (dm) dm.hidden = true; return; }
       if (modalType) { var was = modalType; closeModal(); if (was === 'name') maybeStatsPrompt(); e.preventDefault(); return; }
+      if (currentScreen === 'editor' && ed.tab === 'edit' && ed.stageMode === 'catalog') {
+        e.preventDefault();
+        ed.stageMode = ed.unit ? 'unit' : 'summary';
+        renderStage();
+        return;
+      }
       if (!NATIVE_SCREENS[currentScreen]) { e.preventDefault(); callJava('back'); }
     }
   });
@@ -2274,6 +2587,14 @@
     goScreen: goScreen,
     goSettings: goSettings,
     onSync: handleSyncEvent,
+    onLibLookup: handleLibLookupResult,
+    onUnitPhoto: function (data) {
+      if (data && ed.unit && ed.unit.entry === data.entry) {
+        ed.unit.photo = data.photo || '';
+        if (currentScreen === 'editor' && ed.stageMode === 'unit') renderStage();
+      }
+    },
+    openBookLookupModal: openBookLookupModal,
     currentScreen: function () { return currentScreen; }
   };
 })();

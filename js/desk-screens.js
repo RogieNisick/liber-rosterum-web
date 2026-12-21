@@ -547,6 +547,7 @@
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' + turnTabs + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button class="btn btn-sm" id="btnDice">🎲 Кубики</button>' +
+          '<button class="btn btn-sm" id="btnMissionBook" title="Открыть миссию в книге правил">📖 Миссия</button>' +
           (!is40k ? '<button class="btn btn-sm" id="btnDuel">⚔ Дуэль (Гамбиты)</button>' : '') +
           '<button class="btn btn-gold btn-sm" id="btnBatFinish">Завершить</button>' +
           '<button class="btn btn-danger btn-sm" id="btnBatDrop">Сбросить</button>' +
@@ -566,6 +567,7 @@
 
     root.onclick = function (e) {
       if (e.target.closest('#btnDice')) { openDiceModal(); return; }
+      if (e.target.closest('#btnMissionBook')) { openLibraryAt({ q: b.missionName || b.missionRu }); return; }
       if (e.target.closest('#btnDuel')) { openDuelModal(b.factions[0]); return; }
       if (e.target.closest('#btnBatFinish')) {
         D().confirmModal('Завершить битву?', 'Итоговый счёт: ' + b.totals[0] + ' : ' + b.totals[1], 'Завершить', function () {
@@ -633,11 +635,21 @@
       '<p style="font-size:12.5px;color:var(--text-dim);margin:0 0 12px">' + esc(data.rules) + '</p>' +
       '<div class="modal-list">' + (data.items || []).map(function (g) {
         return '<div class="modal-row" style="flex-direction:column;align-items:flex-start;cursor:default">' +
-          '<div style="display:flex;justify-content:space-between;width:100%"><b>' + esc(g.name) + '</b><span class="badge-ok">' + (g.core ? 'Базовый' : esc(g.faction || 'Особый')) + '</span></div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><b>' + esc(g.name) + '</b>' +
+            '<div style="display:flex;align-items:center;gap:6px"><span class="badge-ok">' + (g.core ? 'Базовый' : esc(g.faction || 'Особый')) + '</span>' +
+            '<button class="btn btn-xs btn-ghost" data-gambit-book="' + esc(g.name) + '" title="Найти гамбит в книге">📖 В книге</button></div></div>' +
           '<div style="font-size:12px;color:var(--gold);margin-top:2px">' + esc(g.summary) + '</div>' +
           '<div style="font-size:11.5px;color:var(--text-dim);margin-top:4px">' + esc(g.desc) + '</div>' +
         '</div>';
       }).join('') + '</div>', 'duel', true);
+    var mr = document.getElementById('modalRoot');
+    if (mr) mr.onclick = function (e) {
+      var gb = e.target.closest('[data-gambit-book]');
+      if (!gb) return;
+      var q = gb.getAttribute('data-gambit-book');
+      D().closeModal();
+      openLibraryAt({ q: q });
+    };
   }
 
   // ================================================================ 3. МОЯ КОЛЛЕКЦИЯ (3D ФЛИП)
@@ -820,27 +832,99 @@
   }
 
   // ================================================================ 4. БИБЛИОТЕКА ПРАВИЛ
-  var libSt = { data: null, q: '', bookFilter: '', hits: [], reader: null, zoom: 1.25 };
+  var libSt = { data: null, sys: '', q: '', bookFilter: '', hits: [], reader: null, zoom: 1.25, pendingOpen: null, searchTimer: 0 };
+
+  function currentSysKey() {
+    return document.body.classList.contains('sys40k') ? 'wh40k' : 'hh3';
+  }
+
+  function bookMetaById(id) {
+    if (!libSt.data || !libSt.data.books) return null;
+    for (var i = 0; i < libSt.data.books.length; i++) if (libSt.data.books[i].id === id) return libSt.data.books[i];
+    return null;
+  }
+
+  function openLibraryAt(opts) {
+    opts = opts || {};
+    if (D() && D().currentScreen && D().currentScreen() !== 'library') {
+      D().goScreen('library');
+    }
+    libSt.pendingOpen = opts;
+    if (libSt.data && libSt.data.loaded && libSt.sys === currentSysKey()) {
+      applyPendingLibOpen();
+    } else {
+      renderLibrary();
+    }
+  }
+
+  function applyPendingLibOpen() {
+    var opts = libSt.pendingOpen;
+    if (!opts) return;
+    libSt.pendingOpen = null;
+    var q = (opts.q || '').trim();
+    if (opts.bookId) {
+      var bm = bookMetaById(opts.bookId);
+      if (bm && bm.hasPdf) {
+        openPdfBook(bm.id, opts.page || 0, opts.hits || null, q);
+        return;
+      }
+      if (!q && bm) { libSt.bookFilter = bm.id; libSt.q = ''; libSt.reader = null; renderLibrary(); return; }
+    }
+    if (q) {
+      libSt.reader = null;
+      libSt.bookFilter = '';
+      libSt.q = q;
+      runLibSearch();
+    }
+    renderLibrary();
+  }
+
+  function runLibSearch() {
+    var q = (libSt.q || '').trim();
+    if (q.length < 2) { libSt.hits = []; return; }
+    try { libSt.hits = (api('libSearch', { q: q, bookId: libSt.bookFilter }).hits) || []; }
+    catch (e) { libSt.hits = []; }
+  }
 
   function renderLibrary() {
     var root = deskApp();
+    var sysKey = currentSysKey();
+    if (libSt.sys && libSt.sys !== sysKey) {
+      libSt.data = null;
+      libSt.reader = null;
+      libSt.bookFilter = '';
+      libSt.hits = [];
+    }
+    libSt.sys = sysKey;
+
     if (!libSt.data || !libSt.data.loaded) {
-      root.innerHTML = '<div class="smart-thinking" style="height:100%"><div class="cog-big"></div><h3>Индексация книг правил…</h3></div>';
+      root.innerHTML = '<div class="smart-thinking" style="height:100%"><div class="cog-big"></div><h3>Индексация книг правил…</h3><p style="font-size:12.5px;color:var(--muted)">Загружаю поисковые индексы ' + (sysKey === 'wh40k' ? 'Warhammer 40,000' : 'Ереси Хоруса') + '</p></div>';
       try { api('libInit'); } catch (e) { }
       return;
     }
+
     var d = libSt.data, books = d.books || [];
-    var sideHtml = '<div class="col-head"><div class="col-head-row"><span class="col-title">Книги (' + books.length + ')</span><span class="badge-ok">PDF: ' + d.loadedPdf + '</span></div>' +
-      '<button class="btn btn-gold btn-sm" id="libPickBtn" style="width:100%">+ Загрузить PDF / ZIP</button></div>' +
-      '<div class="col-body">' + books.map(function (b) {
-        return '<div class="lib-card">' +
+    var totalPages = 0;
+    books.forEach(function (b) { if (!b.custom) totalPages += (b.pages || 0); });
+    var hasDl = books.some(function (b) { return !b.hasPdf && b.url; });
+
+    var sideHtml = '<div class="col-head">' +
+      '<div class="col-head-row"><span class="col-title">Книги (' + books.length + ')</span><span class="badge-ok">PDF: ' + d.loadedPdf + '</span></div>' +
+      '<button class="btn btn-gold btn-sm" id="libPickBtn" style="width:100%">+ Загрузить PDF / ZIP</button>' +
+      (sysKey === 'wh40k' && hasDl ? '<button class="btn btn-sm" id="libDlAllBtn" style="width:100%">Скачать бесплатные PDF</button>' : '') +
+    '</div>' +
+    '<div class="col-body">' +
+      '<button class="lib-toc-row' + (!libSt.bookFilter && !libSt.reader ? ' active' : '') + '" id="libAllBooksBtn" style="margin-bottom:10px">' +
+        '<span style="font-weight:700;color:var(--gold-2)">Все книги</span><span style="font-size:11px;color:var(--muted)">' + totalPages + ' стр.</span></button>' +
+      books.map(function (b) {
+        var active = libSt.bookFilter === b.id ? ' active' : '';
+        return '<div class="lib-card' + active + '" data-lib-select="' + esc(b.id) + '" style="cursor:pointer">' +
           '<div style="font-weight:700;font-size:13px;color:var(--text)">' + esc(b.shortName || b.title) + '</div>' +
           '<div style="font-size:11px;color:var(--muted);margin:3px 0 8px">' + b.pages + ' стр. · ' + (b.hasPdf ? '<span style="color:var(--ok)">PDF загружен</span>' : 'Только индекс') + '</div>' +
           '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
             (b.hasPdf ? '<button class="btn btn-xs btn-gold" data-lib-open="' + esc(b.id) + '" data-lib-pg="' + Math.max(0, b.lastPage) + '">Открыть</button>' : '') +
             (!b.hasPdf && b.url ? '<button class="btn btn-xs" data-lib-dl="' + esc(b.id) + '">Скачать PDF</button>' : '') +
-            '<button class="btn btn-xs btn-ghost" data-lib-filt="' + esc(b.id) + '">Поиск</button>' +
-            (b.hasPdf ? '<button class="btn btn-xs btn-danger" data-lib-drop="' + esc(b.id) + '">✕</button>' : '') +
+            (b.hasPdf ? '<button class="btn btn-xs btn-danger" data-lib-drop="' + esc(b.id) + '" title="Удалить PDF из браузера">✕</button>' : '') +
           '</div></div>';
       }).join('') +
       ((d.bookmarks || []).length ? '<div class="form-lbl" style="margin:12px 0 6px">Закладки</div>' +
@@ -852,86 +936,241 @@
 
     var mainHtml = '';
     if (libSt.reader) {
+      var r = libSt.reader;
+      var hitsBar = (r.hits && r.hits.length > 1)
+        ? '<div class="pdf-hits-bar"><span>Совпадение ' + (r.hitIdx + 1) + ' / ' + r.hits.length + (r.q ? ' для «' + esc(r.q) + '»' : '') + '</span>' +
+            '<button class="btn btn-xs" id="pdfHitPrev"' + (r.hitIdx <= 0 ? ' disabled' : '') + '>← Пред.</button>' +
+            '<button class="btn btn-xs" id="pdfHitNext"' + (r.hitIdx >= r.hits.length - 1 ? ' disabled' : '') + '>След. →</button></div>'
+        : '';
       mainHtml = '<div class="pdf-bar">' +
-        '<div style="display:flex;align-items:center;gap:8px"><button class="btn btn-xs btn-ghost" id="pdfClose">← К поиску</button><b>' + esc(libSt.reader.title) + '</b></div>' +
+        '<div style="display:flex;align-items:center;gap:8px"><button class="btn btn-xs btn-ghost" id="pdfClose">← К поиску</button><b>' + esc(r.title) + '</b></div>' +
         '<div style="display:flex;align-items:center;gap:6px">' +
           '<button class="btn btn-xs" id="pdfPrev">←</button>' +
-          '<span style="font-size:12.5px">Стр. ' + (libSt.reader.page + 1) + ' / ' + libSt.reader.pages + '</span>' +
+          '<span style="font-size:12.5px">Стр. ' + (r.page + 1) + ' / ' + r.pages + '</span>' +
           '<button class="btn btn-xs" id="pdfNext">→</button>' +
           '<button class="btn btn-xs" id="pdfZm">−</button><span>' + Math.round(libSt.zoom * 100) + '%</span><button class="btn btn-xs" id="pdfZp">+</button>' +
           '<button class="btn btn-xs" id="pdfMark">★ Закладка</button>' +
-        '</div></div>' +
+        '</div></div>' + hitsBar +
         '<div class="pdf-stage" id="pdfStage"><span style="color:var(--muted)">Загрузка страницы…</span></div>';
     } else {
-      mainHtml = '<div class="col-head"><div style="display:flex;gap:8px">' +
-        '<input class="field field-sm" id="libQ" placeholder="Поиск по всем страницам книг (например: Reactions, Melta, Deep Strike)…" style="flex:1" value="' + esc(libSt.q) + '">' +
-        '<button class="btn btn-gold btn-sm" id="libSearchBtn">Найти</button></div></div>' +
-        '<div class="col-body" id="libHits">' + renderLibHits() + '</div>';
+      var activeBook = libSt.bookFilter ? bookMetaById(libSt.bookFilter) : null;
+      var filtChip = activeBook
+        ? '<button class="slot-filter-chip" id="libClearFilt">Только: ' + esc(activeBook.shortName || activeBook.title) + ' ✕</button>'
+        : '';
+      mainHtml = '<div class="col-head">' +
+        '<div style="display:flex;gap:8px;align-items:center">' +
+          '<input class="field field-sm" id="libQ" placeholder="' + (activeBook ? ('Поиск в «' + esc(activeBook.shortName || activeBook.title) + '»…') : 'Поиск по всем книгам правил (правило, юнит, оружие)…') + '" style="flex:1" value="' + esc(libSt.q) + '">' +
+          (libSt.q ? '<button class="btn btn-sm btn-ghost" id="libClearQ" title="Очистить">✕</button>' : '') +
+          '<button class="btn btn-gold btn-sm" id="libSearchBtn">Найти</button>' +
+        '</div>' +
+        (filtChip ? '<div>' + filtChip + '</div>' : '') +
+      '</div>' +
+      '<div class="col-body" id="libHits">' + renderLibMainBody(activeBook, books, totalPages, d) + '</div>';
     }
 
     root.innerHTML = '<div class="lib-layout"><aside class="lib-side">' + sideHtml + '</aside><section class="lib-main">' + mainHtml + '</section></div>';
     if (libSt.reader) drawPdfPage();
 
-    $('#libPickBtn', root).onclick = function () { api('libPickFiles'); };
+    var pk = $('#libPickBtn', root); if (pk) pk.onclick = function () { api('libPickFiles'); };
+    var da = $('#libDlAllBtn', root);
+    if (da) da.onclick = function () {
+      var targets = books.filter(function (b) { return !b.hasPdf && b.url; });
+      if (!targets.length) { toast('Все бесплатные PDF уже загружены'); return; }
+      targets.forEach(function (b) { api('libDownload', { bookId: b.id }); });
+    };
+    var ab = $('#libAllBooksBtn', root);
+    if (ab) ab.onclick = function () { libSt.bookFilter = ''; libSt.reader = null; runLibSearch(); renderLibrary(); };
+    var cf = $('#libClearFilt', root);
+    if (cf) cf.onclick = function () { libSt.bookFilter = ''; runLibSearch(); renderLibrary(); };
+    var cq = $('#libClearQ', root);
+    if (cq) cq.onclick = function () { libSt.q = ''; libSt.hits = []; renderLibrary(); };
+
     var sb = $('#libSearchBtn', root), sq = $('#libQ', root);
     if (sb && sq) {
-      function doS() { libSt.q = sq.value; try { libSt.hits = (api('libSearch', { q: libSt.q, bookId: libSt.bookFilter }).hits) || []; } catch (e) { } $('#libHits', root).innerHTML = renderLibHits(); }
+      function doS() {
+        libSt.q = sq.value;
+        runLibSearch();
+        var actB = libSt.bookFilter ? bookMetaById(libSt.bookFilter) : null;
+        $('#libHits', root).innerHTML = renderLibMainBody(actB, books, totalPages, d);
+      }
       sb.onclick = doS;
-      sq.onkeydown = function (e) { if (e.key === 'Enter') doS(); };
+      sq.onkeydown = function (e) { if (e.key === 'Enter') { clearTimeout(libSt.searchTimer); doS(); } };
+      sq.oninput = function () {
+        clearTimeout(libSt.searchTimer);
+        libSt.searchTimer = setTimeout(doS, 260);
+      };
     }
+
     var pc = $('#pdfClose', root); if (pc) pc.onclick = function () { libSt.reader = null; renderLibrary(); };
     var pp = $('#pdfPrev', root); if (pp) pp.onclick = function () { if (libSt.reader.page > 0) { libSt.reader.page--; api('libRecordRecent', { bookId: libSt.reader.id, page: libSt.reader.page }); renderLibrary(); } };
     var pn = $('#pdfNext', root); if (pn) pn.onclick = function () { if (libSt.reader.page < libSt.reader.pages - 1) { libSt.reader.page++; api('libRecordRecent', { bookId: libSt.reader.id, page: libSt.reader.page }); renderLibrary(); } };
     var zm = $('#pdfZm', root); if (zm) zm.onclick = function () { libSt.zoom = Math.max(0.6, libSt.zoom - 0.2); renderLibrary(); };
     var zp = $('#pdfZp', root); if (zp) zp.onclick = function () { libSt.zoom = Math.min(2.6, libSt.zoom + 0.2); renderLibrary(); };
+    var hp = $('#pdfHitPrev', root); if (hp) hp.onclick = function () { stepReaderHit(-1); };
+    var hn = $('#pdfHitNext', root); if (hn) hn.onclick = function () { stepReaderHit(1); };
     var pm = $('#pdfMark', root); if (pm) pm.onclick = function () {
       var res = api('libBookmarkToggle', { bookId: libSt.reader.id, page: libSt.reader.page, title: libSt.reader.title });
       libSt.data.bookmarks = res.bookmarks;
       toast(res.on ? 'Закладка добавлена' : 'Закладка удалена');
       renderLibrary();
     };
+
     root.onclick = function (e) {
+      var smp = e.target.closest('[data-lib-sample]');
+      if (smp) { libSt.q = smp.getAttribute('data-lib-sample'); runLibSearch(); renderLibrary(); return; }
       var op = e.target.closest('[data-lib-open]');
-      if (op) { openPdfBook(op.getAttribute('data-lib-open'), Number(op.getAttribute('data-lib-pg')) || 0); return; }
-      var dl = e.target.closest('[data-lib-dl]'); if (dl) { api('libDownload', { bookId: dl.getAttribute('data-lib-dl') }); return; }
-      var dr = e.target.closest('[data-lib-drop]'); if (dr) { api('libDropBook', { bookId: dr.getAttribute('data-lib-drop') }); return; }
-      var fl = e.target.closest('[data-lib-filt]');
-      if (fl) { libSt.bookFilter = fl.getAttribute('data-lib-filt'); libSt.reader = null; renderLibrary(); return; }
+      if (op) { e.stopPropagation(); openPdfBook(op.getAttribute('data-lib-open'), Number(op.getAttribute('data-lib-pg')) || 0, libSt.hits, libSt.q); return; }
+      var dl = e.target.closest('[data-lib-dl]'); if (dl) { e.stopPropagation(); api('libDownload', { bookId: dl.getAttribute('data-lib-dl') }); return; }
+      var dr = e.target.closest('[data-lib-drop]'); if (dr) { e.stopPropagation(); api('libDropBook', { bookId: dr.getAttribute('data-lib-drop') }); return; }
+      var miss = e.target.closest('[data-lib-missing]');
+      if (miss) {
+        var bm = bookMetaById(miss.getAttribute('data-lib-missing'));
+        if (bm && bm.url) api('libDownload', { bookId: bm.id });
+        else api('libPickFiles');
+        return;
+      }
+      var selCard = e.target.closest('[data-lib-select]');
+      if (selCard) {
+        libSt.bookFilter = selCard.getAttribute('data-lib-select');
+        libSt.reader = null;
+        runLibSearch();
+        renderLibrary();
+      }
     };
   }
 
-  function renderLibHits() {
-    if (!libSt.q) return '<div style="padding:40px;text-align:center;color:var(--muted)">Введите слово или фразу для мгновенного поиска по всем книгам правил.</div>';
-    if (!libSt.hits.length) return '<div style="padding:40px;text-align:center;color:var(--muted)">По запросу «' + esc(libSt.q) + '» совпадений не найдено.</div>';
-    var qEsc = libSt.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    var re = new RegExp('(' + qEsc + ')', 'gi');
-    return libSt.hits.map(function (h) {
-      var snip = esc(h.snippet || '').replace(re, '<mark>$1</mark>');
-      return '<div class="lib-card"><div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px">' +
-        '<b style="color:var(--gold-2)">' + esc(h.bookTitle) + ' · стр. ' + (h.page + 1) + '</b>' +
-        (h.hasPdf ? '<button class="btn btn-xs btn-gold" data-lib-open="' + esc(h.bookId) + '" data-lib-pg="' + h.page + '">Открыть PDF</button>' : '<span style="font-size:11px;color:var(--muted)">без PDF</span>') +
-      '</div><div style="font-size:12.5px;color:var(--text-dim);line-height:1.45">' + snip + '</div></div>';
-    }).join('');
+  function stepReaderHit(delta) {
+    var r = libSt.reader;
+    if (!r || !r.hits || !r.hits.length) return;
+    var ni = r.hitIdx + delta;
+    if (ni < 0 || ni >= r.hits.length) return;
+    var h = r.hits[ni];
+    if (!h.hasPdf) { toast('Для этой книги PDF не загружен'); return; }
+    openPdfBook(h.bookId, h.page, r.hits, r.q, ni);
   }
 
-  function openPdfBook(id, page) {
+  function renderLibMainBody(activeBook, books, totalPages, d) {
+    if ((libSt.q || '').trim().length >= 2) return renderLibHits();
+    if (activeBook) {
+      var toc = activeBook.toc || [];
+      return '<div class="lib-card" style="margin-bottom:14px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+          '<div><h3 style="margin:0;font-family:var(--font-display);font-size:17px;color:var(--gold-3)">' + esc(activeBook.title) + '</h3>' +
+          '<div style="font-size:12px;color:var(--muted);margin-top:3px">' + activeBook.pages + ' стр. · ' + (activeBook.hasPdf ? '<span style="color:var(--ok)">PDF загружен в браузер</span>' : 'PDF не загружен — поиск работает по индексу') + '</div></div>' +
+          '<div style="display:flex;gap:6px">' +
+            (activeBook.hasPdf ? '<button class="btn btn-gold btn-sm" data-lib-open="' + esc(activeBook.id) + '" data-lib-pg="' + Math.max(0, activeBook.lastPage) + '">Открыть PDF</button>' :
+              (activeBook.url ? '<button class="btn btn-gold btn-sm" data-lib-dl="' + esc(activeBook.id) + '">Скачать PDF</button>' : '<button class="btn btn-gold btn-sm" data-lib-missing="' + esc(activeBook.id) + '">Загрузить PDF</button>')) +
+          '</div></div></div>' +
+        (toc.length
+          ? '<div class="form-lbl" style="margin:8px 0">Оглавление (' + toc.length + ')</div>' +
+            toc.map(function (t) {
+              return '<button class="lib-toc-row" ' + (activeBook.hasPdf ? ('data-lib-open="' + esc(activeBook.id) + '" data-lib-pg="' + t.page + '"') : ('data-lib-missing="' + esc(activeBook.id) + '"')) + '>' +
+                '<span style="font-size:13px;color:var(--text)">' + esc(t.title) + '</span>' +
+                '<span class="badge-ok">стр. ' + (t.page + 1) + '</span></button>';
+            }).join('')
+          : '<div style="padding:20px;color:var(--muted)">Для этой книги оглавление отсутствует — воспользуйтесь строкой поиска выше.</div>');
+    }
+
+    var samples = currentSysKey() === 'wh40k'
+      ? ['Deep Strike', 'Lethal Hits', 'Devastating Wounds', 'Overwatch', 'Stealth', 'Lone Operative']
+      : ['Reactions', 'Deep Strike', 'Challenges', 'Melta', 'Armourbane', 'Deflagrate'];
+    var recents = d.recents || [];
+    var recHtml = recents.length
+      ? '<div class="form-lbl" style="margin:18px 0 8px">Недавние страницы</div>' + recents.map(function (rc) {
+          var bm = bookMetaById(rc.book);
+          return '<button class="lib-toc-row" data-lib-open="' + esc(rc.book) + '" data-lib-pg="' + rc.page + '">' +
+            '<span>' + esc(bm ? (bm.shortName || bm.title) : rc.book) + '</span><span class="badge-ok">стр. ' + (rc.page + 1) + '</span></button>';
+        }).join('')
+      : '';
+
+    return '<div class="lib-card" style="padding:18px 20px;margin-bottom:14px">' +
+      '<h3 style="margin:0 0 6px;font-family:var(--font-display);font-size:17px;color:var(--gold-3)">Полка библиотеки правил</h3>' +
+      '<p style="margin:0;font-size:13px;color:var(--text-dim);line-height:1.5">Поиск работает <b>сразу по всем ' + books.length + ' книгам (' + totalPages + ' стр.)</b> — в индексах уже есть номера страниц и сниппеты. ' +
+      'Чтобы открывать сами страницы PDF, загрузите ваши файлы кнопкой «+ Загрузить PDF / ZIP» слева (они хранятся локально в IndexedDB браузера).</p>' +
+      '<div class="form-lbl" style="margin:14px 0 6px">Примеры поиска</div>' +
+      '<div class="lib-sample-chips">' + samples.map(function (s) {
+        return '<button class="chip-btn" data-lib-sample="' + esc(s) + '">' + esc(s) + '</button>';
+      }).join('') + '</div></div>' + recHtml;
+  }
+
+  function renderLibHits() {
+    if (!libSt.q) return '';
+    if (!libSt.hits.length) return '<div style="padding:40px;text-align:center;color:var(--muted)">По запросу «' + esc(libSt.q) + '» совпадений не найдено. Попробуйте короче или английский термин.</div>';
+    var qEsc = libSt.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    var re = new RegExp('(' + qEsc + ')', 'gi');
+    return '<div style="font-size:11.5px;color:var(--gold);margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em">Найдено: ' + libSt.hits.length + '</div>' +
+      libSt.hits.map(function (h) {
+        var snip = esc(h.snippet || '').replace(re, '<mark>$1</mark>');
+        return '<div class="lib-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">' +
+          '<div><b style="color:var(--gold-2)">' + (h.heading ? '⚜ ' : '') + esc(h.bookTitle) + ' · стр. ' + (h.page + 1) + '</b>' +
+          (h.section ? '<span style="font-size:11.5px;color:var(--muted);margin-left:8px">' + esc(h.section) + '</span>' : '') + '</div>' +
+          (h.hasPdf
+            ? '<button class="btn btn-xs btn-gold" data-lib-open="' + esc(h.bookId) + '" data-lib-pg="' + h.page + '">📖 Открыть стр. ' + (h.page + 1) + '</button>'
+            : '<button class="btn btn-xs btn-ghost" data-lib-missing="' + esc(h.bookId) + '">' + (h.url ? 'Скачать PDF' : 'Загрузить PDF') + '</button>') +
+        '</div><div style="font-size:12.5px;color:var(--text-dim);line-height:1.45">' + snip + '</div></div>';
+      }).join('');
+  }
+
+  function openPdfBook(id, page, hits, q, hitIdx) {
     if (!window.lrBooks) { toast('Модуль PDF недоступен'); return; }
-    var meta = (libSt.data.books || []).filter(function (b) { return b.id === id; })[0];
+    var meta = bookMetaById(id);
+    var pdfHits = (hits && hits.length) ? hits.filter(function (h) { return h.bookId === id || h.hasPdf; }) : [];
+    var idx = hitIdx !== undefined ? hitIdx : 0;
+    if (hitIdx === undefined && pdfHits.length) {
+      for (var i = 0; i < pdfHits.length; i++) if (pdfHits[i].bookId === id && pdfHits[i].page === page) { idx = i; break; }
+    }
+    libSt.reader = {
+      id: id, title: meta ? (meta.shortName || meta.title) : id,
+      pages: (meta && meta.pages) || 1, page: Math.max(0, page),
+      hits: pdfHits, hitIdx: idx, q: q || '', fallbackUrl: null
+    };
+    api('libRecordRecent', { bookId: id, page: libSt.reader.page });
+    renderLibrary();
     window.lrBooks.open(id, function (res) {
-      if (String(res).indexOf('ERR:') === 0) { toast(String(res).slice(4)); return; }
-      libSt.reader = { id: id, title: meta ? (meta.shortName || meta.title) : id, pages: Number(res) || 1, page: Math.max(0, page) };
-      api('libRecordRecent', { bookId: id, page: libSt.reader.page });
-      renderLibrary();
+      if (!libSt.reader || libSt.reader.id !== id) return;
+      if (String(res).indexOf('ERR:') === 0) {
+        // Фоллбэк: встроенный просмотр PDF браузером через blob URL
+        if (window.lrBooks.blobUrl) {
+          window.lrBooks.blobUrl(id, function (u) {
+            if (!libSt.reader || libSt.reader.id !== id) return;
+            if (String(u).indexOf('ERR:') === 0) { toast(String(res).slice(4)); return; }
+            libSt.reader.fallbackUrl = u;
+            drawPdfPage();
+          });
+        } else {
+          toast(String(res).slice(4));
+        }
+        return;
+      }
+      libSt.reader.pages = Number(res) || libSt.reader.pages;
+      drawPdfPage();
     });
   }
 
   function drawPdfPage() {
     var stage = $('#pdfStage', deskApp()); if (!stage || !libSt.reader || !window.lrBooks) return;
+    if (libSt.reader.fallbackUrl) {
+      stage.innerHTML = '<iframe src="' + esc(libSt.reader.fallbackUrl) + '#page=' + (libSt.reader.page + 1) + '" title="PDF"></iframe>';
+      return;
+    }
     var w = Math.max(600, Math.round(780 * libSt.zoom));
     window.lrBooks.render(libSt.reader.id, libSt.reader.page, 0, w, 1, 0, 0, 0, 0, function (pw, ph, cv) {
       var st = $('#pdfStage', deskApp());
       if (!st) return;
-      if (!cv) { st.innerHTML = '<span style="color:var(--bad)">Не удалось отрисовать страницу</span>'; return; }
+      if (!cv) {
+        if (window.lrBooks.blobUrl && libSt.reader) {
+          window.lrBooks.blobUrl(libSt.reader.id, function (u) {
+            if (!st || String(u).indexOf('ERR:') === 0) {
+              if (st) st.innerHTML = '<span style="color:var(--bad)">Не удалось отрисовать страницу</span>';
+              return;
+            }
+            st.innerHTML = '<iframe src="' + esc(u) + '#page=' + (libSt.reader.page + 1) + '" title="PDF"></iframe>';
+          });
+        } else {
+          st.innerHTML = '<span style="color:var(--bad)">Не удалось отрисовать страницу</span>';
+        }
+        return;
+      }
       st.innerHTML = '';
       st.appendChild(cv);
     });
@@ -997,7 +1236,12 @@
       if (D().currentScreen() === 'minis') renderMinis();
     } else if (ev === 'libReady') {
       libSt.data = data;
+      if (libSt.pendingOpen) { applyPendingLibOpen(); return; }
       if (D().currentScreen() === 'library') renderLibrary();
+    } else if (ev === 'libLookupResult') {
+      if (D() && D().onLibLookup) D().onLibLookup(data);
+    } else if (ev === 'unitPhotoUpdated') {
+      if (D() && D().onUnitPhoto) D().onUnitPhoto(data);
     } else if (ev === 'libPickProgress' || ev === 'libPickDone') {
       if (data && data.msg) toast(data.msg);
     } else if (ev === 'newsLoaded') {
@@ -1019,6 +1263,7 @@
     battle: renderBattle,
     minis: renderMinis,
     library: renderLibrary,
+    openLibraryAt: openLibraryAt,
     news: renderNews
   };
 })();
