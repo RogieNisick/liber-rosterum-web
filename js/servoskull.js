@@ -342,15 +342,15 @@
   }
 
   // ================================================================ Сервочереп-питомец (drag, click -> Settings, bubble)
-  var pos = { x: W - 120, y: H - 150 };
+  var pos = { x: W - 155, y: H - 195 };
   try {
     var saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
     if (saved && isFinite(saved.x) && isFinite(saved.y)) pos = saved;
   } catch (e) { }
 
   function clampPet() {
-    var minX = 16, maxX = Math.max(minX, W - 98);
-    var minY = 58, maxY = Math.max(minY, H - 118);
+    var minX = 16, maxX = Math.max(minX, W - 139);
+    var minY = 58, maxY = Math.max(minY, H - 168);
     pos.x = Math.max(minX, Math.min(maxX, pos.x));
     pos.y = Math.max(minY, Math.min(maxY, pos.y));
     pet.style.left = Math.round(pos.x) + 'px';
@@ -541,7 +541,7 @@
     targetShelf = best;
     carry.x = bx;
     carry.y = best.y;
-    flyTo(bx, best.y - itemHeight(carry) - 44);
+    flyTo(bx, best.y - itemHeight(carry) - 62);
   }
 
   function enterShrine() {
@@ -551,8 +551,8 @@
     leaving = false;
     items = [];
     bubble.hidden = true;
-    sx = pos.x + 42;
-    sy = pos.y + 46;
+    sx = pos.x + 62;
+    sy = pos.y + 72;
     pet.classList.add('patrolling');
     try { if (window.lrApi) window.lrApi('playSfx', JSON.stringify({ name: 'hum', vol: 0.25, rate: 1.3 })); } catch (e) { }
     nextTarget();
@@ -565,7 +565,7 @@
     try { if (window.lrApi) window.lrApi('playSfx', JSON.stringify({ name: 'hum', vol: 0.2, rate: 1.8 })); } catch (e) { }
     if (carry && phase < 2) {
       carry.x = sx;
-      carry.y = sy + 28 + itemHeight(carry);
+      carry.y = sy + 44 + itemHeight(carry);
       items.push(carry);
     }
     carry = null;
@@ -577,7 +577,7 @@
       it.vy = -120 - Math.random() * 140;
       it.vr = (Math.random() - 0.5) * 11;
     }
-    flyTo(pos.x + 42, pos.y + 46);
+    flyTo(pos.x + 62, pos.y + 72);
     phaseLen = 460;
   }
 
@@ -715,7 +715,7 @@
       sy = toY + Math.sin(k * Math.PI) * 12;
       if (k >= 0.5 && carry) {
         var dropped = carry;
-        dropped.drop = Math.max(0, dropped.y - (sy + 28 + itemHeight(dropped)));
+        dropped.drop = Math.max(0, dropped.y - (sy + 44 + itemHeight(dropped)));
         dropped.dv = 0;
         items.push(dropped);
         carry = null;
@@ -732,18 +732,18 @@
     // рисуем летящего черепа
     if (!leaving || k < 1) {
       var im = skullImg();
-      var bw = 68, bh = im ? bw * im.naturalHeight / Math.max(1, im.naturalWidth) : 82;
+      var bw = 102, bh = im ? bw * im.naturalHeight / Math.max(1, im.naturalWidth) : 123;
       var bob = leaving ? 0 : Math.sin(t * 2.4) * 2.5;
       var cx = sx, cy = sy + bob;
       if (carry && !leaving) {
         ctx.strokeStyle = 'rgba(138,130,110,0.85)';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(cx - 6, cy + bh * 0.28); ctx.lineTo(cx - 3, cy + bh * 0.28 + 14);
-        ctx.moveTo(cx + 6, cy + bh * 0.28); ctx.lineTo(cx + 3, cy + bh * 0.28 + 14);
+        ctx.moveTo(cx - 9, cy + bh * 0.28); ctx.lineTo(cx - 5, cy + bh * 0.28 + 18);
+        ctx.moveTo(cx + 9, cy + bh * 0.28); ctx.lineTo(cx + 5, cy + bh * 0.28 + 18);
         ctx.stroke();
         var oldX = carry.x, oldY = carry.y, oldD = carry.drop;
-        carry.x = cx; carry.y = cy + bh * 0.28 + 14 + itemHeight(carry); carry.drop = 0;
+        carry.x = cx; carry.y = cy + bh * 0.28 + 18 + itemHeight(carry); carry.drop = 0;
         drawShrineItem(ctx, carry, t);
         carry.x = oldX; carry.y = oldY; carry.drop = oldD;
       }
