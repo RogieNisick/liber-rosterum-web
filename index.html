@@ -17,7 +17,8 @@
   (function () {
     var ua = navigator.userAgent || '';
     var touchOnly = /iPhone|iPad|iPod|Android/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var fine = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+    var fine = !!(window.matchMedia && (window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+      (window.matchMedia('(any-hover: hover)').matches && window.matchMedia('(any-pointer: fine)').matches)));
     window.LR_IS_DESKTOP = !touchOnly && fine && window.innerWidth >= 980;
     window.lrIsDesktop = function () { return window.LR_IS_DESKTOP === true; };
     if (window.LR_IS_DESKTOP) document.documentElement.className += ' desk';
@@ -31,7 +32,7 @@
   #lrin, #lrta { position: fixed; display: none; z-index: 5; box-sizing: border-box; margin: 0; border: 1px solid #C9A55A; background: #F1E4C2; color: #2B1E12; font: 18px sans-serif; padding: 6px 10px; outline: none; }
   #lrta { resize: none; }
 </style>
-<link rel="stylesheet" href="css/desktop.css?v=4.78.0">
+<link rel="stylesheet" href="css/desktop.css?v=4.79.0">
 </head>
 <body>
 <div id="desk" aria-label="Liber Rosterum — ПК-версия">
@@ -167,7 +168,7 @@
 <script src="js/herald.js"></script>
 <script src="js/engine.js?v=4.79.0"></script>
 <script src="js/bsdata.js?v=4.76.0"></script>
-<script src="js/desktop.js?v=4.78.0"></script>
+<script src="js/desktop.js?v=4.79.0"></script>
 <script>
 (function () {
   // На телефоне холст живёт прямо в body (как раньше); в ПК-версии — внутри рабочей области оболочки.
