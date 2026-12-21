@@ -84,6 +84,7 @@
         }).then(function (im) {
           window.LRIMG['photo:' + key] = im;
           window.LRIMG['photosrc:' + key] = im;
+          if (window.lrSync && window.lrSync.touchPhoto) window.lrSync.touchPhoto(key, false);
           cb('ok');
         }, function (e) {
           cb(e && e.name === 'QuotaExceededError' ? 'ERR:Места в хранилище не хватило — удалите часть фото' : errText(e));
@@ -105,7 +106,10 @@
     saveCrop: function (key, canvas, cb) {
       window.LRIMG['photo:' + key] = canvas;
       toBlob(canvas, 0.88).then(function (b) { return put('img', key, b); })
-        .then(function () { cb('ok'); }, function (e) {
+        .then(function () {
+          if (window.lrSync && window.lrSync.touchPhoto) window.lrSync.touchPhoto(key, false);
+          cb('ok');
+        }, function (e) {
           cb(e && e.name === 'QuotaExceededError' ? 'ERR:Места в хранилище не хватило — удалите часть фото' : errText(e));
         });
     },
@@ -114,6 +118,58 @@
       if (window.LRIMG) { delete window.LRIMG['photo:' + key]; delete window.LRIMG['photosrc:' + key]; }
       del('img', key).catch(function () { });
       del('src', key).catch(function () { });
+      if (window.lrSync && window.lrSync.touchPhoto) window.lrSync.touchPhoto(key, true);
+    },
+
+    removeSilent: function (key) {
+      if (window.LRIMG) { delete window.LRIMG['photo:' + key]; delete window.LRIMG['photosrc:' + key]; }
+      del('img', key).catch(function () { });
+      del('src', key).catch(function () { });
+    },
+
+    listKeys: function () {
+      return st('img', 'readonly').then(function (s) {
+        return new Promise(function (ok, err) {
+          if (s.getAllKeys) {
+            var r = s.getAllKeys();
+            r.onsuccess = function () { ok(r.result || []); };
+            r.onerror = function () { err(r.error); };
+          } else {
+            var out = [], c = s.openCursor();
+            c.onsuccess = function () { var cur = c.result; if (!cur) { ok(out); return; } out.push(cur.key); cur.continue(); };
+            c.onerror = function () { err(c.error); };
+          }
+        });
+      });
+    },
+
+    getB64: function (key, max) {
+      var im = window.LRIMG && window.LRIMG['photo:' + key];
+      var srcP = im ? Promise.resolve(im) : get('img', key).then(function (b) { return b ? imgFromBlob(b) : null; });
+      return srcP.then(function (img) {
+        if (!img) return '';
+        var w = img.naturalWidth || img.width || 0, h = img.naturalHeight || img.height || 0;
+        if (!w || !h) return '';
+        var k = Math.min(1, (max || 1024) / Math.max(w, h));
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(w * k));
+        cv.height = Math.max(1, Math.round(h * k));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        var data = cv.toDataURL('image/jpeg', 0.82);
+        return data ? data.substring(data.indexOf(',') + 1) : '';
+      }).catch(function () { return ''; });
+    },
+
+    saveB64Silent: function (key, b64) {
+      try {
+        var bin = atob(b64), u8 = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        var blob = new Blob([u8], { type: 'image/jpeg' });
+        return imgFromBlob(blob).then(function (im) {
+          window.LRIMG['photo:' + key] = im;
+          return put('img', key, blob);
+        });
+      } catch (e) { return Promise.reject(e); }
     },
 
     /** Уменьшенное фото (кадр) в base64 JPEG для файла коллекции; cb — base64 без префикса или ERR:… */
@@ -142,7 +198,10 @@
         imgFromBlob(blob).then(function (im) {
           window.LRIMG['photo:' + key] = im;
           return put('img', key, blob);
-        }).then(function () { cb('ok'); }, function (e) {
+        }).then(function () {
+          if (window.lrSync && window.lrSync.touchPhoto) window.lrSync.touchPhoto(key, false);
+          cb('ok');
+        }, function (e) {
           cb(e && e.name === 'QuotaExceededError' ? 'ERR:Места в хранилище не хватило — удалите часть фото' : errText(e));
         });
       } catch (e) { cb(errText(e)); }

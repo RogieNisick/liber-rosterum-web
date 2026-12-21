@@ -32,7 +32,7 @@
   #lrin, #lrta { position: fixed; display: none; z-index: 5; box-sizing: border-box; margin: 0; border: 1px solid #C9A55A; background: #F1E4C2; color: #2B1E12; font: 18px sans-serif; padding: 6px 10px; outline: none; }
   #lrta { resize: none; }
 </style>
-<link rel="stylesheet" href="css/desktop.css?v=4.81.1">
+<link rel="stylesheet" href="css/desktop.css?v=4.82.0">
 </head>
 <body>
 <div id="desk" aria-label="Liber Rosterum — ПК-версия">
@@ -99,6 +99,7 @@
       <div class="tb-right">
         <button id="btnImportTop" class="tb-btn" data-act="importModal" title="Импорт ростера (.ros, .rosz, текст)"><span class="ico" data-ico="import"></span><span>Импорт</span></button>
         <button id="sysPill" class="sys-pill" data-act="systems" title="Сменить игровую систему"><span class="sys-dot"></span><span id="sysPillText">Ересь Хоруса</span></button>
+        <button class="tb-icon" id="btnSync" data-act="syncNow" hidden title="Облачная синхронизация"><span class="ico" data-ico="sync"></span><span class="sync-dot" aria-hidden="true"></span></button>
         <button class="tb-icon" id="btnNewYear" data-act="toggleNewYear" hidden title="Новогодняя тема «Зимний Скрипторий»"><span class="ico" data-ico="snowflake"></span></button>
         <button class="tb-icon" id="btnSound" data-act="toggleSound" title="Звук приложения (Вокс)"><span class="ico" id="icoSound" data-ico="sound"></span></button>
         <button class="tb-icon" id="btnTheme" data-act="toggleDark" title="Сменить тему"><span class="ico" id="icoTheme" data-ico="moon"></span></button>
@@ -182,14 +183,15 @@
 </script>
 <script src="js/assets.js?v=4.76.0"></script>
 <script src="js/books.js?v=4.76.0"></script>
-<script src="js/photos.js"></script>
+<script src="js/photos.js?v=4.82.0"></script>
+<script src="js/sync.js?v=4.82.0"></script>
 <script src="js/feeds.js"></script>
 <script src="js/heraldmap.js"></script>
 <script src="js/herald.js"></script>
 <script src="js/servoskull.js?v=4.81.1"></script>
-<script src="js/desk-screens.js?v=4.81.0"></script>
-<script src="js/desktop.js?v=4.81.0"></script>
-<script src="js/engine.js?v=4.81.0"></script>
+<script src="js/desk-screens.js?v=4.82.0"></script>
+<script src="js/desktop.js?v=4.82.0"></script>
+<script src="js/engine.js?v=4.82.0"></script>
 <script src="js/bsdata.js?v=4.76.0"></script>
 <script>
 (function () {

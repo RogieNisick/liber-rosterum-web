@@ -40,7 +40,8 @@
     chevron: '<path d="m9 6 6 6-6 6"/>',
     chevronDown: '<path d="m6 9 6 6 6-6"/>',
     translate: '<path d="M4 6h10M9 4v2m-3 0c0 4 3 7 6 9m0-9c-1 3-3 6-6 9"/><path d="m14 20 3.5-9 3.5 9m-6-2.5h5"/>',
-    snowflake: '<path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/><path d="M12 2l-2 3m2-3 2 3M12 22l-2-3m2 3 2-3M2 12l3-2m-3 2 3 2M22 12l-3-2m3 2-3 2"/>'
+    snowflake: '<path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/><path d="M12 2l-2 3m2-3 2 3M12 22l-2-3m2 3 2-3M2 12l3-2m-3 2 3 2M22 12l-3-2m3 2-3 2"/>',
+    sync: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>'
   };
 
   function svgIco(name) {
@@ -150,7 +151,7 @@
     navRosterCount: $('#navRosterCount'), navMinisCount: $('#navMinisCount'),
     navBattleDot: $('#navBattleDot'), navNewsDot: $('#navNewsDot'),
     navSmartLabel: $('#navSmartLabel'), navBattleLabel: $('#navBattleLabel'),
-    railToggle: $('#railToggle'), btnSound: $('#btnSound'), btnTheme: $('#btnTheme'), btnNewYear: $('#btnNewYear')
+    railToggle: $('#railToggle'), btnSound: $('#btnSound'), btnTheme: $('#btnTheme'), btnNewYear: $('#btnNewYear'), btnSync: $('#btnSync')
   };
 
   Array.prototype.forEach.call(document.querySelectorAll('.ico[data-ico]'), function (el) { setIco(el, el.getAttribute('data-ico')); });
@@ -1665,6 +1666,7 @@
       refs.btnNewYear.hidden = !state.newYearInSeason;
       refs.btnNewYear.classList.toggle('active', state.newYear);
     }
+    syncTopButton(window.lrSync ? window.lrSync.getState() : null);
     if (window.LR_SKULL && window.LR_SKULL.syncTheme) window.LR_SKULL.syncTheme();
     function swRow(key, lbl, sub, on) {
       return '<div class="set-row"><div><div class="set-lbl">' + esc(lbl) + '</div>' + (sub ? '<div class="set-sub">' + esc(sub) + '</div>' : '') + '</div>' +
@@ -1707,6 +1709,14 @@
           actRow('resetTutorial', 'Сбросить подсказки обучения', 'Показать обучение заново', 'Сбросить') +
           (s.transCache > 0 ? actRow('clearTransCache', 'Кеш переводов (' + s.transCache + ')', 'Удалить сохранённые переводы правил', 'Очистить', true) : '') +
         '</div>' +
+        '<div class="set-card" style="grid-column:1/-1"><h2>Облачная синхронизация</h2>' +
+          '<div class="set-row"><div><div class="set-lbl">Телефон ↔ ПК ↔ iPhone</div>' +
+          '<div class="set-sub">Ростеры (HH3/40k), коллекция, фото миниатюр, активные битвы и профиль/закладки</div></div>' +
+          '<span class="sync-pill' + (s.syncEnabled ? (s.syncStatus && s.syncStatus.indexOf('Ошибка') === 0 ? ' err' : ' ok') : '') + '">' + esc(s.syncStatus || 'Выключено') + '</span></div>' +
+          actRow('syncConfig', s.syncEnabled ? 'Изменить ключ синхронизации' : 'Настроить ключ синхронизации', 'Одинаковый SYNC_KEY на телефоне и в браузере (Google Apps Script + Диск)', s.syncEnabled ? 'Изменить' : 'Настроить') +
+          (s.syncEnabled ? actRow('syncNow', 'Синхронизировать сейчас', 'Принудительно сверить все данные с облаком', 'Синхронизировать') : '') +
+          (s.syncEnabled ? actRow('syncDisable', 'Отключить синхронизацию', 'Локальные данные в браузере останутся', 'Отключить', true) : '') +
+        '</div>' +
       '</div></div></div>';
 
     $('#setBack', deskApp).onclick = goRosters;
@@ -1724,6 +1734,9 @@
         else if (a === 'privacy') callJava('privacy');
         else if (a === 'supporters') openSupporters();
         else if (a === 'donate') openDonate();
+        else if (a === 'syncConfig') openSyncModal();
+        else if (a === 'syncNow') { if (window.lrSync) window.lrSync.syncNow(true); }
+        else if (a === 'syncDisable') { if (window.lrSync) { window.lrSync.disable(); renderSettingsPage(); syncTopButton(window.lrSync.getState()); } }
         else { try { api('settingsSet', { key: a }); renderSettingsPage(); } catch (err) { toast(err.message); } }
       }
     };
@@ -1959,6 +1972,56 @@
   };
 
   // ---- окна приветствия, имени, статистики, благодетелей и доната
+  function syncTopButton(st) {
+    if (!refs.btnSync) return;
+    if (!st || !st.enabled) {
+      refs.btnSync.hidden = true;
+      refs.btnSync.classList.remove('syncing', 'synced', 'sync-err');
+      return;
+    }
+    refs.btnSync.hidden = false;
+    refs.btnSync.classList.toggle('syncing', !!st.busy);
+    refs.btnSync.classList.toggle('sync-err', !st.busy && !!st.lastErr);
+    refs.btnSync.classList.toggle('synced', !st.busy && !st.lastErr && st.lastOk > 0);
+    refs.btnSync.title = 'Облачная синхронизация · ' + (st.status || '');
+  }
+
+  function openSyncModal() {
+    var curUrl = (window.lrSync && window.lrSync.getState().url) || '';
+    var defUrl = (window.lrSync && window.lrSync.DEFAULT_URL) || '';
+    openModal(
+      '<button class="modal-close" data-modal-close>✕</button>' +
+      '<div class="modal-cap">Google Apps Script + Диск</div><h3>Ключ синхронизации</h3>' +
+      '<div class="modal-text">Введите секретный ключ <code>SYNC_KEY</code>, заданный в свойствах вашего скрипта. Тот же ключ нужно ввести в настройках Android-приложения.</div>' +
+      '<div class="modal-field"><label for="syncKeyIn">Секретный ключ (SYNC_KEY)</label><input id="syncKeyIn" type="password" autocomplete="off" placeholder="Введите ваш ключ…"></div>' +
+      '<div class="modal-field"><label for="syncUrlIn">Адрес скрипта (необязательно)</label><input id="syncUrlIn" type="url" autocomplete="off" placeholder="' + esc(defUrl) + '" value="' + esc(curUrl) + '"></div>' +
+      '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" data-modal-close>Отмена</button>' +
+        '<button class="btn btn-gold" id="syncSaveOk">Сохранить и синхронизировать</button>' +
+      '</div>', 'sync'
+    );
+    var ki = $('#syncKeyIn', modalRoot), ui = $('#syncUrlIn', modalRoot), ok = $('#syncSaveOk', modalRoot);
+    setTimeout(function () { if (ki) ki.focus(); }, 60);
+    function submit() {
+      var k = ki.value.trim(), u = ui.value.trim();
+      if (!k) { toast('Введите ключ синхронизации'); return; }
+      closeModal();
+      if (window.lrSync) window.lrSync.configure(k, u);
+      if (currentScreen === 'settings') renderSettingsPage();
+    }
+    ok.onclick = submit;
+    ki.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
+  }
+
+  function handleSyncEvent(st) {
+    syncTopButton(st);
+    if (currentScreen === 'settings') renderSettingsPage();
+    if (st && st.changed) {
+      if (currentScreen === 'rosters') renderRostersPage();
+      else if (currentScreen === 'editor') toast('Данные обновлены в облаке — переоткройте ростер, чтобы подтянуть свежую версию');
+    }
+  }
+
   function openNameModal() {
     openModal(
       '<button class="modal-close" data-modal-close>✕</button>' +
@@ -2174,6 +2237,7 @@
     if (action === 'systemSwitch') { callJava('systemSwitch', el.getAttribute('data-sys')); return; }
     if (action === 'donate') { openDonate(); return; }
     if (action === 'supporters') { openSupporters(); return; }
+    if (action === 'syncNow') { if (window.lrSync) window.lrSync.syncNow(true); return; }
     callJava(action, el.getAttribute('data-arg') || '');
   });
 
@@ -2209,6 +2273,7 @@
     openRosterInEditor: openRosterInEditor,
     goScreen: goScreen,
     goSettings: goSettings,
+    onSync: handleSyncEvent,
     currentScreen: function () { return currentScreen; }
   };
 })();

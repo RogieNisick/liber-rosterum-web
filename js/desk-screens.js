@@ -1003,6 +1003,13 @@
     } else if (ev === 'newsLoaded') {
       newsSt.data = data;
       if (D().currentScreen() === 'news') renderNews();
+    } else if (ev === 'sync') {
+      if (D() && D().onSync) D().onSync(data);
+      if (data && data.changed) {
+        var cur = D() && D().currentScreen ? D().currentScreen() : '';
+        if (cur === 'minis') renderMinis();
+        else if (cur === 'battle') renderBattle();
+      }
     }
   };
 
