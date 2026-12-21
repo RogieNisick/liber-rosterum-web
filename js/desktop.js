@@ -39,7 +39,8 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     chevron: '<path d="m9 6 6 6-6 6"/>',
     chevronDown: '<path d="m6 9 6 6 6-6"/>',
-    translate: '<path d="M4 6h10M9 4v2m-3 0c0 4 3 7 6 9m0-9c-1 3-3 6-6 9"/><path d="m14 20 3.5-9 3.5 9m-6-2.5h5"/>'
+    translate: '<path d="M4 6h10M9 4v2m-3 0c0 4 3 7 6 9m0-9c-1 3-3 6-6 9"/><path d="m14 20 3.5-9 3.5 9m-6-2.5h5"/>',
+    snowflake: '<path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/><path d="M12 2l-2 3m2-3 2 3M12 22l-2-3m2 3 2-3M2 12l3-2m-3 2 3 2M22 12l-3-2m3 2-3 2"/>'
   };
 
   function svgIco(name) {
@@ -101,13 +102,13 @@
   var state = {
     sys: 'hh3', sysTitle: 'Ересь Хоруса', sysSub: 'Ересь · 3-я редакция',
     store: true, rosters: [], rosterCount: 0, minisCount: 0, battle: null,
-    soundMuted: false, soundOn: true, dark: true, name: 'Командир', rawName: '',
+    soundMuted: false, soundOn: true, dark: true, newYear: false, newYearInSeason: false, newsUnseen: false, name: 'Командир', rawName: '',
     hasName: false, statsUndecided: false, supportCode: '', supporter: false, supporters: [],
-    version: '4.79', donateUrl: 'https://boosty.to/_moryak_/donate', chatUrl: 'https://t.me/+S1D50jQzBmA0ZTcy'
+    version: '4.81', donateUrl: 'https://boosty.to/_moryak_/donate', chatUrl: 'https://t.me/+S1D50jQzBmA0ZTcy'
   };
   var hasInfo = false;
   var currentScreen = 'boot'; // rosters | newroster | editor | systems | settings | smart | minis | battle | library | news | improve | crop
-  var NATIVE_SCREENS = { rosters: 1, newroster: 1, editor: 1, systems: 1, settings: 1 };
+  var NATIVE_SCREENS = { rosters: 1, newroster: 1, editor: 1, systems: 1, settings: 1, smart: 1, improve: 1, battle: 1, minis: 1, library: 1, news: 1 };
   var promptState = { namePrompted: false, statsPrompted: false };
   var modalType = null;
 
@@ -145,10 +146,11 @@
   var refs = {
     brandSub: $('#brandSub'), sysPillText: $('#sysPillText'), crumbSys: $('#crumbSys'), crumbTitle: $('#crumbTitle'),
     btnBack: $('#btnBack'), icoSound: $('#icoSound'), icoTheme: $('#icoTheme'),
-    sideInitial: $('#sideInitial'), userInitial: $('#userInitial'), sideName: $('#sideName'), userNameTop: $('#userNameTop'),
-    sideCode: $('#sideCode'), navRosterCount: $('#navRosterCount'), navMinisCount: $('#navMinisCount'),
-    navBattleDot: $('#navBattleDot'), navSmartLabel: $('#navSmartLabel'), navBattleLabel: $('#navBattleLabel'),
-    railToggle: $('#railToggle'), btnSound: $('#btnSound'), btnTheme: $('#btnTheme')
+    userInitial: $('#userInitial'), userNameTop: $('#userNameTop'), userCodeTop: $('#userCodeTop'),
+    navRosterCount: $('#navRosterCount'), navMinisCount: $('#navMinisCount'),
+    navBattleDot: $('#navBattleDot'), navNewsDot: $('#navNewsDot'),
+    navSmartLabel: $('#navSmartLabel'), navBattleLabel: $('#navBattleLabel'),
+    railToggle: $('#railToggle'), btnSound: $('#btnSound'), btnTheme: $('#btnTheme'), btnNewYear: $('#btnNewYear')
   };
 
   Array.prototype.forEach.call(document.querySelectorAll('.ico[data-ico]'), function (el) { setIco(el, el.getAttribute('data-ico')); });
@@ -221,6 +223,8 @@
   // ================================================================ переключение экранов
   function setScreen(key, title, showBack) {
     currentScreen = key;
+    if (deskApp) deskApp.onclick = null;
+    if (window.LR_SKULL && window.LR_SKULL.scatterNow) window.LR_SKULL.scatterNow();
     var isNative = !!NATIVE_SCREENS[key];
     document.body.classList.toggle('canvas-mode', !isNative);
     document.body.dataset.screen = key;
@@ -233,10 +237,34 @@
   }
 
   function updateNavActive() {
-    var navKey = currentScreen === 'editor' ? 'rosters' : currentScreen;
+    var navKey = currentScreen === 'editor' ? 'rosters' : (currentScreen === 'improve' ? 'smart' : currentScreen);
     Array.prototype.forEach.call(document.querySelectorAll('.nav-btn, .side-link[data-nav]'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-nav') === navKey);
     });
+  }
+
+  var SCREEN_TITLES = {
+    smart: function () { return state.sys === 'wh40k' ? 'Умный ростер 40k' : 'Умный ростер'; },
+    improve: function () { return 'Улучши мой ростер'; },
+    battle: function () { return state.sys === 'wh40k' ? 'Битва 40k' : 'Битва'; },
+    minis: function () { return 'Моя коллекция'; },
+    library: function () { return 'Библиотека правил'; },
+    news: function () { return 'Вести Ереси'; }
+  };
+
+  function goScreen(key, title, showBack) {
+    if (key === 'rosters' || key === 'home') { goRosters(); return; }
+    if (key === 'newroster') { goNewRoster(); return; }
+    if (key === 'systems') { goSystems(); return; }
+    if (key === 'settings') { goSettings(); return; }
+    var fn = window.LR_SCREENS && window.LR_SCREENS[key];
+    if (fn) {
+      var t = title || (SCREEN_TITLES[key] ? SCREEN_TITLES[key]() : key);
+      setScreen(key, t, showBack !== undefined ? !!showBack : true);
+      fn();
+      return;
+    }
+    setScreen(key || 'canvas', title || 'Liber Rosterum', !!showBack);
   }
 
   function goRosters() {
@@ -438,9 +466,9 @@
     renderRosterGrid();
 
     var bn = $('#btnListNew', deskApp); if (bn) bn.addEventListener('click', goNewRoster);
-    var bs = $('#btnListSmart', deskApp); if (bs) bs.addEventListener('click', function () { callJava('smart'); });
+    var bs = $('#btnListSmart', deskApp); if (bs) bs.addEventListener('click', function () { goScreen('smart'); });
     var bi = $('#btnListImport', deskApp); if (bi) bi.addEventListener('click', openImportModal);
-    var bc = $('#btnContBattle', deskApp); if (bc) bc.addEventListener('click', function () { callJava('continueBattle'); });
+    var bc = $('#btnContBattle', deskApp); if (bc) bc.addEventListener('click', function () { goScreen('battle'); });
     var sq = $('#listSearch', deskApp);
     if (sq) sq.addEventListener('input', function () { listState.q = sq.value; renderRosterGrid(); });
     var sf = $('#listFac', deskApp);
@@ -465,7 +493,7 @@
         '</div></div></div>';
       var en = $('#emptyNew', host); if (en) en.addEventListener('click', goNewRoster);
       var ei = $('#emptyImport', host); if (ei) ei.addEventListener('click', openImportModal);
-      var es = $('#emptySmart', host); if (es) es.addEventListener('click', function () { callJava('smart'); });
+      var es = $('#emptySmart', host); if (es) es.addEventListener('click', function () { goScreen('smart'); });
       return;
     }
     var q = (listState.q || '').trim().toLowerCase();
@@ -491,7 +519,7 @@
       var hexTxt = r.numeral || initial(r.short || r.name);
       return '<div class="r-card" data-open-id="' + esc(r.id) + '" style="--fac-accent:' + esc(r.accent || '#c9a55a') + ';--fac-trim:' + esc(r.trim || '#c9a55a') + '">' +
         '<div class="r-card-top">' +
-          '<span class="fac-hex">' + esc(hexTxt) + '</span>' +
+          '<span class="fac-hex"><span>' + esc(hexTxt) + '</span></span>' +
           '<div class="r-card-head">' +
             '<div class="r-card-name">' + esc(r.name || 'Без названия') + '</div>' +
             '<div class="r-card-fac">' + esc(r.short || r.faction) + '</div>' +
@@ -597,7 +625,7 @@
         arr.map(function (f) {
           var badge = f.numeral || initial(f.short);
           return '<button class="fac-card" data-create-cat="' + esc(f.id) + '" style="--fac-accent:' + esc(f.accent) + ';--fac-trim:' + esc(f.trim) + '">' +
-            '<span class="fac-hex fac-hex-sm">' + esc(badge) + '</span>' +
+            '<span class="fac-hex fac-hex-sm"><span>' + esc(badge) + '</span></span>' +
             '<span style="min-width:0"><span class="fac-card-name" style="display:block">' + esc(f.short) + '</span>' +
             (f.numeral ? '<span class="fac-card-sub">Легион ' + esc(f.numeral) + '</span>' : '') + '</span>' +
             '</button>';
@@ -627,7 +655,7 @@
       '<div class="ed-shell" style="--fac-accent:' + esc(r.accent || '#cfa85b') + ';--fac-trim:' + esc(r.trim || '#cfa85b') + '">' +
         '<div class="ed-bar">' +
           '<div class="ed-bar-left">' +
-            '<span class="fac-hex fac-hex-sm">' + esc(r.numeral || initial(r.short)) + '</span>' +
+            '<span class="fac-hex fac-hex-sm"><span>' + esc(r.numeral || initial(r.short)) + '</span></span>' +
             '<button class="ed-title-btn" id="edRenameBtn" title="Изменить название и лимит">' +
               '<span class="ed-title" id="edBarName">' + esc(r.name) + '</span>' +
               '<span class="ed-fac">' + esc(r.short) + '</span>' +
@@ -735,8 +763,8 @@
         Array.prototype.forEach.call(deskApp.querySelectorAll('[data-ed-tab]'), function (b) { b.classList.toggle('active', b.getAttribute('data-ed-tab') === 'print'); });
         renderEditorBody();
       }
-      else if (act === 'battle') { api('goBattle'); }
-      else if (act === 'improve') { api('goImprove'); }
+      else if (act === 'battle') { goScreen('battle'); }
+      else if (act === 'improve') { goScreen('improve'); }
       else if (act === 'rename') { openRenameModal(); }
       else if (act === 'delete') {
         confirmModal('Удалить ростер «' + ed.roster.name + '»?', 'Ростер будет удалён без возможности восстановления.', 'Удалить', function () {
@@ -1628,6 +1656,16 @@
       deskApp.innerHTML = '<div class="scroll-page"><div style="color:var(--muted)">Настройки недоступны до загрузки движка.</div></div>';
       return;
     }
+    state.dark = !!s.dark;
+    state.newYear = !!s.newYear;
+    state.newYearInSeason = !!s.newYearInSeason;
+    document.body.classList.toggle('light', !state.dark);
+    document.body.classList.toggle('newyear', state.newYear);
+    if (refs.btnNewYear) {
+      refs.btnNewYear.hidden = !state.newYearInSeason;
+      refs.btnNewYear.classList.toggle('active', state.newYear);
+    }
+    if (window.LR_SKULL && window.LR_SKULL.syncTheme) window.LR_SKULL.syncTheme();
     function swRow(key, lbl, sub, on) {
       return '<div class="set-row"><div><div class="set-lbl">' + esc(lbl) + '</div>' + (sub ? '<div class="set-sub">' + esc(sub) + '</div>' : '') + '</div>' +
         '<button class="switch' + (on ? ' on' : '') + '" data-set-key="' + key + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"></button></div>';
@@ -1640,7 +1678,7 @@
     deskApp.innerHTML = '<div class="scroll-page"><div class="page-inner">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">' +
         '<div><h1 style="margin:0;font-family:var(--font-display);font-size:22px;color:var(--gold-3)">НАСТРОЙКИ</h1>' +
-        '<div style="font-size:12.5px;color:var(--text-dim)">Liber Rosterum ' + esc(s.version) + ' · ПК-версия</div></div>' +
+        '<div style="font-size:12.5px;color:var(--text-dim)">Liber Rosterum ' + esc(s.version) + ' · ПК-версия (UI 4.81)</div></div>' +
         '<button class="btn btn-ghost btn-sm" id="setBack">← Назад</button>' +
       '</div>' +
       '<div class="set-grid">' +
@@ -1864,7 +1902,7 @@
       lastSec = f.section;
       return sh + '<button class="modal-row" data-df-id="' + esc(f.id) + '" data-df-ally="' + (f.asAlly ? '1' : '0') + '">' +
         '<div style="display:flex;align-items:center;gap:10px">' +
-          '<span class="fac-hex fac-hex-sm" style="--fac-accent:' + esc(f.accent) + '">' + esc(f.numeral || initial(f.short)) + '</span>' +
+          '<span class="fac-hex fac-hex-sm" style="--fac-accent:' + esc(f.accent) + '"><span>' + esc(f.numeral || initial(f.short)) + '</span></span>' +
           '<div><div style="font-weight:700">' + esc(f.short) + '</div>' + (f.note ? '<div style="font-size:11.5px;color:var(--gold)">' + esc(f.note) + '</div>' : '') + '</div>' +
         '</div><span class="ico" style="color:var(--muted)">' + svgIco('chevron') + '</span></button>';
     }).join('');
@@ -2042,6 +2080,7 @@
   function applyState() {
     document.body.classList.toggle('light', !state.dark);
     document.body.classList.toggle('sys40k', state.sys === 'wh40k');
+    document.body.classList.toggle('newyear', !!state.newYear);
     Array.prototype.forEach.call(document.querySelectorAll('.sys-btn'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-sys') === state.sys);
     });
@@ -2053,16 +2092,23 @@
     if (refs.navRosterCount) { refs.navRosterCount.textContent = state.rosterCount || 0; refs.navRosterCount.hidden = !(state.rosterCount > 0); }
     if (refs.navMinisCount) { refs.navMinisCount.textContent = state.minisCount || 0; refs.navMinisCount.hidden = !(state.minisCount > 0); }
     if (refs.navBattleDot) refs.navBattleDot.hidden = !state.battle;
+    if (refs.navNewsDot) refs.navNewsDot.hidden = !state.newsUnseen;
+    if (refs.btnNewYear) {
+      refs.btnNewYear.hidden = !state.newYearInSeason;
+      refs.btnNewYear.classList.toggle('active', !!state.newYear);
+    }
     if (refs.icoSound) setIco(refs.icoSound, state.soundMuted ? 'soundOff' : 'sound');
     if (refs.btnSound) refs.btnSound.title = state.soundMuted ? 'Включить звук' : 'Выключить звук';
     if (refs.icoTheme) setIco(refs.icoTheme, state.dark ? 'moon' : 'sun');
     if (refs.btnTheme) refs.btnTheme.title = state.dark ? 'Светлая тема «Пергамент»' : 'Тёмная тема «Когитатор»';
     var ini = initial(state.name || 'Командир');
-    if (refs.sideInitial) refs.sideInitial.textContent = ini;
     if (refs.userInitial) refs.userInitial.textContent = ini;
-    if (refs.sideName) refs.sideName.textContent = state.name || 'Командир';
     if (refs.userNameTop) refs.userNameTop.textContent = state.name || 'Командир';
-    if (refs.sideCode) refs.sideCode.textContent = state.supportCode ? ('Код ' + state.supportCode) : ('v' + (state.version || ''));
+    if (refs.userCodeTop) {
+      refs.userCodeTop.textContent = state.supportCode ? ('Код ' + state.supportCode) : '';
+      refs.userCodeTop.hidden = !state.supportCode;
+    }
+    if (window.LR_SKULL && window.LR_SKULL.syncTheme) window.LR_SKULL.syncTheme();
     if (currentScreen === 'rosters') { renderRostersPage(); checkWelcome(); }
     else if (currentScreen === 'systems') renderSystemsPage();
   }
@@ -2078,6 +2124,7 @@
     if (key === 'systems') { goSystems(); return; }
     if (key === 'settings') { goSettings(); return; }
     if (key === 'editor') { return; } // откроется следом через lrDeskOpenRoster
+    if (window.LR_SCREENS && window.LR_SCREENS[key]) { goScreen(key, title, back); return; }
     setScreen(key || 'canvas', title || 'Liber Rosterum', !!back);
   };
 
@@ -2114,6 +2161,10 @@
     if (action === 'newroster') { goNewRoster(); return; }
     if (action === 'systems') { goSystems(); return; }
     if (action === 'settings') { goSettings(); return; }
+    if (action === 'smart' || action === 'improve' || action === 'minis' || action === 'battle' || action === 'library' || action === 'news') {
+      goScreen(action);
+      return;
+    }
     if (action === 'importModal') { openImportModal(); return; }
     if (action === 'back') {
       if (NATIVE_SCREENS[currentScreen]) goRosters();
@@ -2148,4 +2199,16 @@
       if (!NATIVE_SCREENS[currentScreen]) { e.preventDefault(); callJava('back'); }
     }
   });
+
+  window.LR_DESK = {
+    api: api,
+    toast: toast,
+    openModal: openModal,
+    closeModal: closeModal,
+    confirmModal: confirmModal,
+    openRosterInEditor: openRosterInEditor,
+    goScreen: goScreen,
+    goSettings: goSettings,
+    currentScreen: function () { return currentScreen; }
+  };
 })();
