@@ -38,6 +38,7 @@
   var running = false;
   var pendingAgain = false;
   var applying = false;
+  var metaGen = 0;
   var lastAutoAt = 0;
   var debounceTimer = 0;
   var pollTimer = 0;
@@ -196,41 +197,147 @@
     var m = null;
     try { var raw = lsGet(K_META); if (raw) m = JSON.parse(raw); } catch (e) { }
     if (!m || typeof m !== 'object') m = {};
+    if (!m.rostersTs) m.rostersTs = {};
     if (!m.delRosters) m.delRosters = {};
     if (!m.minisTs) m.minisTs = {};
     if (!m.delMinis) m.delMinis = {};
     if (!m.sharedTs) m.sharedTs = {};
     if (!m.delShared) m.delShared = {};
     if (!m.photos) m.photos = {};
+    if (!m.maxTs) m.maxTs = 0;
     return m;
   }
   function saveMeta(m) { try { lsSet(K_META, JSON.stringify(m)); } catch (e) { } }
   function parseJson(s) { if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } }
 
-  function markDirty() {
+  function observeTs(meta, ts) {
+    var n = Number(ts || 0);
+    if (meta && n > Number(meta.maxTs || 0)) meta.maxTs = n;
+  }
+
+  function nextTs(meta, prevT) {
+    var base = Math.max(Number((meta && meta.maxTs) || 0), Number(prevT || 0));
+    var t = Math.max(Date.now(), base + 1);
+    if (meta) meta.maxTs = t;
+    return t;
+  }
+
+  function observeSection(meta, sec) {
+    if (!sec || typeof sec !== 'object') return;
+    for (var k in sec) {
+      if (Object.prototype.hasOwnProperty.call(sec, k) && sec[k] && typeof sec[k] === 'object') {
+        observeTs(meta, sec[k].t);
+      }
+    }
+  }
+
+  function observeCloudState(meta, st) {
+    if (!meta || !st || typeof st !== 'object') return;
+    observeTs(meta, st.updatedAt);
+    observeSection(meta, st.rosters);
+    observeSection(meta, st.minis);
+    observeSection(meta, st.minis_shared);
+    observeSection(meta, st.photos);
+    if (st.battle && typeof st.battle === 'object') observeTs(meta, st.battle.t);
+    if (st.battle40k && typeof st.battle40k === 'object') observeTs(meta, st.battle40k.t);
+    if (st.profile && typeof st.profile === 'object') observeTs(meta, st.profile.t);
+  }
+
+  function nextStamp(prevT) {
+    var m = loadMeta();
+    var t = nextTs(m, Number(prevT || 0));
+    saveMeta(m);
+    return t;
+  }
+
+  function mergeTsPair(dstTs, dstDel, liveTs, liveDel) {
+    var k, v;
+    for (k in liveTs) {
+      if (!Object.prototype.hasOwnProperty.call(liveTs, k)) continue;
+      v = Number(liveTs[k] || 0);
+      if (v > 0 && v > Number(dstDel[k] || 0) && v > Number(dstTs[k] || 0)) {
+        dstTs[k] = v;
+        delete dstDel[k];
+      }
+    }
+    for (k in liveDel) {
+      if (!Object.prototype.hasOwnProperty.call(liveDel, k)) continue;
+      v = Number(liveDel[k] || 0);
+      if (v > 0 && v >= Number(dstTs[k] || 0) && v >= Number(dstDel[k] || 0)) {
+        dstDel[k] = v;
+        delete dstTs[k];
+      }
+    }
+  }
+
+  function mergeLiveMeta(dst, live) {
+    if (!dst || !live) return;
+    observeTs(dst, live.maxTs);
+    mergeTsPair(dst.rostersTs, dst.delRosters, live.rostersTs || {}, live.delRosters || {});
+    mergeTsPair(dst.minisTs, dst.delMinis, live.minisTs || {}, live.delMinis || {});
+    mergeTsPair(dst.sharedTs, dst.delShared, live.sharedTs || {}, live.delShared || {});
+    if (Number(live.battleT || 0) > Number(dst.battleT || 0)) {
+      dst.battleT = Number(live.battleT || 0);
+      dst.battleDel = !!live.battleDel;
+    }
+    if (Number(live.battle40kT || 0) > Number(dst.battle40kT || 0)) {
+      dst.battle40kT = Number(live.battle40kT || 0);
+      dst.battle40kDel = !!live.battle40kDel;
+    }
+    if (Number(live.profileT || 0) > Number(dst.profileT || 0)) {
+      dst.profileT = Number(live.profileT || 0);
+    }
+    var lph = live.photos || {};
+    for (var pk in lph) {
+      if (!Object.prototype.hasOwnProperty.call(lph, pk)) continue;
+      var lp = lph[pk];
+      if (!lp || typeof lp !== 'object') continue;
+      var dp = dst.photos[pk];
+      var lt = Number(lp.t || 0), dt = dp ? Number(dp.t || 0) : 0;
+      if (!dp || lt > dt || (lt === dt && lp.del && !dp.del)) {
+        dst.photos[pk] = { t: lt, del: !!lp.del };
+      }
+    }
+  }
+
+  function markDirty(delayMs) {
     lsSet(K_DIRTY, '1');
     if (!enabled()) return;
     if (getMode() === 'gdrive' && needReauth()) { emitState(false, ''); return; }
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(function () { startSync(false); }, 2500);
+    debounceTimer = setTimeout(function () { startSync(false); }, typeof delayMs === 'number' ? delayMs : 2500);
   }
 
-  function touchRoster(id, deleted) {
+  function touchRoster(id, deleted, prevT) {
     if (applying || !id) return;
     var m = loadMeta();
-    if (deleted) m.delRosters[id] = Date.now();
-    else delete m.delRosters[id];
+    var knownT = Math.max(Number(prevT || 0), Number(m.rostersTs[id] || 0), Number(m.delRosters[id] || 0));
+    var raw = lsGet(ROSTER_PREFIX + id + '.json');
+    if (raw) {
+      var rm = parseJson(raw);
+      if (rm && Number(rm.updated || 0) > knownT) knownT = Number(rm.updated || 0);
+    }
+    var t = nextTs(m, knownT);
+    if (deleted) {
+      m.delRosters[id] = t;
+      delete m.rostersTs[id];
+    } else {
+      m.rostersTs[id] = t;
+      delete m.delRosters[id];
+    }
     saveMeta(m);
-    markDirty();
+    metaGen++;
+    markDirty(deleted ? 400 : 2500);
   }
 
   function touchList(fileKey, tsKey, delKey) {
     if (applying) return;
-    var now = Date.now();
     var m = loadMeta();
+    var now = nextTs(m, 0);
     var ts = m[tsKey], dels = m[delKey];
     var list = parseJson(lsGet(fileKey));
     var alive = {};
+    var hadDel = false;
     if (Array.isArray(list)) {
       for (var i = 0; i < list.length; i++) {
         var it = list[i];
@@ -244,10 +351,12 @@
       if (Object.prototype.hasOwnProperty.call(ts, oldId) && !alive[oldId]) {
         delete ts[oldId];
         dels[oldId] = now;
+        hadDel = true;
       }
     }
     saveMeta(m);
-    markDirty();
+    metaGen++;
+    markDirty(hadDel ? 400 : 2500);
   }
 
   function touchMinis() { touchList(F_MINIS, 'minisTs', 'delMinis'); }
@@ -256,27 +365,32 @@
   function touchBattle(is40k, deleted) {
     if (applying) return;
     var m = loadMeta();
-    m[is40k ? 'battle40kT' : 'battleT'] = Date.now();
+    var tk = is40k ? 'battle40kT' : 'battleT';
+    m[tk] = nextTs(m, m[tk]);
     m[is40k ? 'battle40kDel' : 'battleDel'] = !!deleted;
     saveMeta(m);
-    markDirty();
+    metaGen++;
+    markDirty(deleted ? 400 : 2500);
   }
 
   function touchProfile() {
     if (applying) return;
     var m = loadMeta();
-    m.profileT = Date.now();
+    m.profileT = nextTs(m, m.profileT);
     saveMeta(m);
-    markDirty();
+    metaGen++;
+    markDirty(2500);
   }
 
   function touchPhoto(rawKey, deleted) {
     if (applying || !rawKey) return;
     var sk = safeKey(rawKey);
     var m = loadMeta();
-    m.photos[sk] = { t: Date.now(), del: !!deleted };
+    var prev = m.photos[sk] ? Number(m.photos[sk].t || 0) : 0;
+    m.photos[sk] = { t: nextTs(m, prev), del: !!deleted };
     saveMeta(m);
-    markDirty();
+    metaGen++;
+    markDirty(deleted ? 400 : 2500);
   }
 
   // ================================================================ упаковка / применение
@@ -292,13 +406,25 @@
       var rm = parseJson(raw);
       if (!rm || typeof rm !== 'object') continue;
       var rid = rm.id ? String(rm.id) : k.substring(ROSTER_PREFIX.length, k.length - 5);
-      var rt = Number(rm.updated || 0) || 1000;
+      var fileT = Number(rm.updated || 0) || 1000;
+      var rt = Math.max(fileT, Number(meta.rostersTs[rid] || 0));
+      var dt = Number(meta.delRosters[rid] || 0);
+      if (dt >= rt) {
+        rostersOut[rid] = { t: dt, del: true, data: null };
+        observeTs(meta, dt);
+        continue;
+      }
       rostersOut[rid] = { t: rt, del: false, data: rm };
+      meta.rostersTs[rid] = rt;
+      observeTs(meta, rt);
     }
     for (var dr in meta.delRosters) {
       if (!Object.prototype.hasOwnProperty.call(meta.delRosters, dr) || rostersOut[dr]) continue;
       var drt = Number(meta.delRosters[dr] || 0);
-      if (drt > 0) rostersOut[dr] = { t: drt, del: true, data: null };
+      if (drt > 0) {
+        rostersOut[dr] = { t: drt, del: true, data: null };
+        observeTs(meta, drt);
+      }
     }
     return rostersOut;
   }
@@ -397,15 +523,19 @@
         var stT = Number(sItem.t || 0);
         var lItem = rostersOut[rid];
         var lT = lItem ? Number(lItem.t || 0) : 0;
+        var liveDelT = Number(meta.delRosters[rid] || 0);
+        var liveTsT = Number(meta.rostersTs[rid] || 0);
         var keyName = ROSTER_PREFIX + rid + '.json';
         if (sItem.del) {
-          if (lsGet(keyName) || !lItem || !lItem.del || stT > lT) {
+          if (stT >= liveTsT) {
             if (lsGet(keyName)) { lsDel(keyName); changed = true; sections.rosters = true; }
-            meta.delRosters[rid] = stT;
+            meta.delRosters[rid] = Math.max(liveDelT, stT);
+            delete meta.rostersTs[rid];
           }
         } else if (sItem.data && typeof sItem.data === 'object') {
-          if (!lsGet(keyName) || stT > lT) {
+          if (stT > liveDelT && (!lsGet(keyName) || stT > Math.max(lT, liveTsT))) {
             lsSet(keyName, JSON.stringify(sItem.data));
+            meta.rostersTs[rid] = stT;
             delete meta.delRosters[rid];
             changed = true;
             sections.rosters = true;
@@ -453,14 +583,43 @@
     for (var id in src) {
       if (!Object.prototype.hasOwnProperty.call(src, id)) continue;
       var inc = src[id];
+      if (!inc || typeof inc !== 'object') continue;
       var it = Number(inc.t || 0);
+      var incDel = !!inc.del;
       var cur = dst[id];
-      if (!cur || it > Number(cur.t || 0)) {
-        dst[id] = { t: it, del: !!inc.del, data: inc.del ? null : inc.data };
+      var curT = cur ? Number(cur.t || 0) : 0;
+      var curDel = cur ? !!cur.del : false;
+      if (!cur || it > curT || (it === curT && incDel && !curDel)) {
+        var nw = { t: it, del: incDel, data: incDel ? null : inc.data };
+        if (inc.fileId) nw.fileId = inc.fileId;
+        dst[id] = nw;
         changed = true;
       }
     }
     return changed;
+  }
+
+  function mergeCloudStateInto(dst, src) {
+    if (!dst || !src || typeof src !== 'object') return;
+    if (!dst.rosters) dst.rosters = {};
+    if (!dst.minis) dst.minis = {};
+    if (!dst.minis_shared) dst.minis_shared = {};
+    if (!dst.photos) dst.photos = {};
+    mergeSectionInto(dst.rosters, src.rosters || {});
+    mergeSectionInto(dst.minis, src.minis || {});
+    mergeSectionInto(dst.minis_shared, src.minis_shared || {});
+    mergeSectionInto(dst.photos, src.photos || {});
+    if (src.battle && typeof src.battle === 'object') {
+      var bt = Number(src.battle.t || 0), dbt = dst.battle ? Number(dst.battle.t || 0) : 0;
+      if (!dst.battle || bt > dbt || (bt === dbt && src.battle.del && !dst.battle.del)) dst.battle = src.battle;
+    }
+    if (src.battle40k && typeof src.battle40k === 'object') {
+      var bt4 = Number(src.battle40k.t || 0), dbt4 = dst.battle40k ? Number(dst.battle40k.t || 0) : 0;
+      if (!dst.battle40k || bt4 > dbt4 || (bt4 === dbt4 && src.battle40k.del && !dst.battle40k.del)) dst.battle40k = src.battle40k;
+    }
+    if (src.profile && typeof src.profile === 'object') {
+      if (!dst.profile || Number(src.profile.t || 0) > Number(dst.profile.t || 0)) dst.profile = src.profile;
+    }
   }
 
   // ================================================================ 1) Google Drive API (appDataFolder)
@@ -479,12 +638,12 @@
     return r;
   }
 
-  function gdFindState(token) {
+  function gdFindStates(token) {
     var q = encodeURIComponent("name='state.json' and trashed=false");
-    return fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + q + '&fields=files(id,modifiedTime,version)&pageSize=5', {
+    return fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + q + '&fields=files(id,modifiedTime,version)&orderBy=modifiedTime%20desc&pageSize=10', {
       headers: gdHeaders(token)
     }).then(gdCheck).then(function (r) { return r.json(); }).then(function (j) {
-      return (j && j.files && j.files.length) ? j.files[0] : null;
+      return (j && Array.isArray(j.files)) ? j.files : [];
     });
   }
 
@@ -541,10 +700,15 @@
     var dirty = lsGet(K_DIRTY) !== '0';
     var cachedVer = lsGet(K_GD_REMOTE_VER);
 
-    return gdFindState(token).then(function (stateMeta) {
+    return gdFindStates(token).then(function (stateFiles) {
+      var stateMeta = stateFiles.length ? stateFiles[0] : null;
       var stateId = stateMeta ? stateMeta.id : '';
       var remoteVer = stateMeta ? (String(stateMeta.modifiedTime || '') + ':' + String(stateMeta.version || '')) : '';
-      if (!dirty && stateId && remoteVer && remoteVer === cachedVer) {
+      var extraStateIds = [];
+      for (var ei = 1; ei < stateFiles.length; ei++) {
+        if (stateFiles[ei] && stateFiles[ei].id && stateFiles[ei].id !== stateId) extraStateIds.push(stateFiles[ei].id);
+      }
+      if (!dirty && !extraStateIds.length && stateId && remoteVer && remoteVer === cachedVer) {
         lsSet(K_GD_STATE_ID, stateId);
         lsSet(K_LAST_OK, String(Date.now()));
         lsSet(K_LAST_ERR, '');
@@ -556,14 +720,25 @@
             .then(gdCheck).then(function (r) { return r.status === 404 ? null : r.json(); }).catch(function () { return null; })
         : Promise.resolve(null);
 
-      return Promise.all([loadSt, listPhotoKeys()]).then(function (pair) {
+      var loadExtras = Promise.all(extraStateIds.map(function (eid) {
+        return fetch('https://www.googleapis.com/drive/v3/files/' + eid + '?alt=media', { headers: gdHeaders(token) })
+          .then(gdCheck).then(function (r) { return r.status === 404 ? null : r.json(); }).catch(function () { return null; });
+      }));
+
+      return Promise.all([loadSt, listPhotoKeys(), loadExtras]).then(function (pair) {
         var st = (pair[0] && typeof pair[0] === 'object') ? pair[0] : { v: 1, rev: 0, updatedAt: 0, rosters: {}, minis: {}, minis_shared: {}, battle: null, battle40k: null, profile: null, photos: {} };
         if (!st.rosters) st.rosters = {};
         if (!st.minis) st.minis = {};
         if (!st.minis_shared) st.minis_shared = {};
         if (!st.photos) st.photos = {};
+        var extras = pair[2] || [];
+        for (var xi = 0; xi < extras.length; xi++) {
+          if (extras[xi] && typeof extras[xi] === 'object') mergeCloudStateInto(st, extras[xi]);
+        }
 
+        var startGen = metaGen;
         var meta = loadMeta();
+        observeCloudState(meta, st);
         var rostersOut = packRosters(meta);
         var minisOut = packList(F_MINIS, meta.minisTs, meta.delMinis, 'added');
         var sharedOut = packList(F_SHARED, meta.sharedTs, meta.delShared, 'imported');
@@ -588,7 +763,7 @@
           }
         }
 
-        var remoteChanged = !stateId;
+        var remoteChanged = !stateId || extraStateIds.length > 0;
         if (mergeSectionInto(st.rosters, rostersOut)) remoteChanged = true;
         if (mergeSectionInto(st.minis, minisOut)) remoteChanged = true;
         if (mergeSectionInto(st.minis_shared, sharedOut)) remoteChanged = true;
@@ -634,14 +809,25 @@
         return photoChain.then(function () {
           if (!remoteChanged) return { id: stateId, ver: remoteVer };
           st.rev = Number(st.rev || 0) + 1;
-          st.updatedAt = Date.now();
+          var upTs = Math.max(Date.now(), Number(meta.maxTs || 0));
+          st.updatedAt = upTs;
+          observeTs(meta, upTs);
           return gdSaveState(token, stateId, st).then(function (saved) {
-            return {
-              id: (saved && saved.id) || stateId,
-              ver: saved ? (String(saved.modifiedTime || '') + ':' + String(saved.version || '')) : remoteVer
-            };
+            var delChain = Promise.resolve();
+            extraStateIds.forEach(function (eid) {
+              delChain = delChain.then(function () {
+                return fetch('https://www.googleapis.com/drive/v3/files/' + eid, { method: 'DELETE', headers: gdHeaders(token) }).catch(function () { });
+              });
+            });
+            return delChain.then(function () {
+              return {
+                id: (saved && saved.id) || stateId,
+                ver: saved ? (String(saved.modifiedTime || '') + ':' + String(saved.version || '')) : remoteVer
+              };
+            });
           });
         }).then(function (savedInfo) {
+          mergeLiveMeta(meta, loadMeta());
           applying = true;
           var res;
           try { res = applyState(st, meta, rostersOut, minisOut, sharedOut, photosOut, origKeyBySafe); }
@@ -667,12 +853,15 @@
           });
 
           return downChain.then(function () {
+            mergeLiveMeta(meta, loadMeta());
             saveMeta(meta);
+            var mutated = (metaGen !== startGen);
+            if (mutated) pendingAgain = true;
             lsSet(K_GD_STATE_ID, savedInfo.id || '');
             lsSet(K_GD_REMOTE_VER, savedInfo.ver || '');
             lsSet(K_LAST_OK, String(Date.now()));
             lsSet(K_LAST_ERR, '');
-            lsSet(K_DIRTY, '0');
+            lsSet(K_DIRTY, mutated ? '1' : '0');
             return res;
           });
         });
@@ -704,6 +893,7 @@
     var syncKey = getKey(), syncUrl = getUrl();
     var clientRev = Number(lsGet(K_REV) || 0);
     var dirty = lsGet(K_DIRTY) !== '0';
+    var startGen = metaGen;
     var meta = loadMeta();
     var rostersOut = packRosters(meta);
     var minisOut = packList(F_MINIS, meta.minisTs, meta.delMinis, 'added');
@@ -737,14 +927,19 @@
       if (!resp.ok) throw new Error(friendlyErr(resp.error));
       var newRev = Number(resp.rev || clientRev);
       if (resp.unchanged) {
+        mergeLiveMeta(meta, loadMeta());
         saveMeta(meta);
+        var mutatedU = (metaGen !== startGen);
+        if (mutatedU) pendingAgain = true;
         lsSet(K_REV, String(newRev));
         lsSet(K_LAST_OK, String(Date.now()));
         lsSet(K_LAST_ERR, '');
-        lsSet(K_DIRTY, '0');
+        lsSet(K_DIRTY, mutatedU ? '1' : '0');
         return { changed: false, sections: {} };
       }
       var st = (resp.state && typeof resp.state === 'object') ? resp.state : {};
+      observeCloudState(meta, st);
+      mergeLiveMeta(meta, loadMeta());
       applying = true;
       var res;
       try { res = applyState(st, meta, rostersOut, minisOut, sharedOut, photosOut, origKeyBySafe); }
@@ -779,11 +974,14 @@
         });
       });
       return chain.then(function () {
+        mergeLiveMeta(meta, loadMeta());
         saveMeta(meta);
+        var mutatedR = (metaGen !== startGen);
+        if (mutatedR) pendingAgain = true;
         lsSet(K_REV, String(newRev));
         lsSet(K_LAST_OK, String(Date.now()));
         lsSet(K_LAST_ERR, '');
-        lsSet(K_DIRTY, '0');
+        lsSet(K_DIRTY, mutatedR ? '1' : '0');
         return res;
       });
     });
@@ -881,7 +1079,21 @@
   }
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && enabled()) syncAuto();
+    if (!enabled()) return;
+    if (document.hidden) {
+      if (lsGet(K_DIRTY) !== '0' && !running) {
+        clearTimeout(debounceTimer);
+        startSync(false);
+      }
+    } else {
+      syncAuto();
+    }
+  });
+  window.addEventListener('pagehide', function () {
+    if (enabled() && lsGet(K_DIRTY) !== '0' && !running) {
+      clearTimeout(debounceTimer);
+      startSync(false);
+    }
   });
   window.addEventListener('focus', function () {
     if (enabled()) syncAuto();
@@ -900,6 +1112,7 @@
     disable: disable,
     syncNow: syncNow,
     syncAuto: syncAuto,
+    nextStamp: nextStamp,
     touchRoster: touchRoster,
     touchMinis: touchMinis,
     touchShared: touchShared,

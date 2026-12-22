@@ -2331,7 +2331,16 @@
     if (currentScreen === 'settings') renderSettingsPage();
     if (st && st.changed) {
       if (currentScreen === 'rosters') renderRostersPage();
-      else if (currentScreen === 'editor') toast('Данные обновлены в облаке — переоткройте ростер, чтобы подтянуть свежую версию');
+      else if (currentScreen === 'editor') {
+        var curId = ed.roster && ed.roster.id;
+        var stillExists = curId && Array.isArray(state.rosters) && state.rosters.some(function (r) { return r && r.id === curId; });
+        if (curId && !stillExists) {
+          goRosters();
+          toast('Ростер был удалён на другом устройстве');
+        } else {
+          toast('Данные обновлены в облаке — переоткройте ростер, чтобы подтянуть свежую версию');
+        }
+      }
     }
   }
 
