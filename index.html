@@ -32,7 +32,7 @@
   #lrin, #lrta { position: fixed; display: none; z-index: 5; box-sizing: border-box; margin: 0; border: 1px solid #C9A55A; background: #F1E4C2; color: #2B1E12; font: 18px sans-serif; padding: 6px 10px; outline: none; }
   #lrta { resize: none; }
 </style>
-<link rel="stylesheet" href="css/desktop.css?v=4.83.1">
+<link rel="stylesheet" href="css/desktop.css?v=4.84.2">
 </head>
 <body>
 <div id="desk" aria-label="Liber Rosterum — ПК-версия">
@@ -183,18 +183,30 @@
 </script>
 <script src="js/assets.js?v=4.76.0"></script>
 <script src="js/books.js?v=4.83.0"></script>
-<script src="js/photos.js?v=4.84.0"></script>
+<script src="js/photos.js?v=4.84.2"></script>
 <script src="js/sync.js?v=4.84.1"></script>
 <script src="js/feeds.js"></script>
 <script src="js/heraldmap.js"></script>
 <script src="js/herald.js"></script>
-<script src="js/servoskull.js?v=4.81.1"></script>
-<script src="js/desk-screens.js?v=4.83.0"></script>
-<script src="js/desktop.js?v=4.84.1"></script>
-<script src="js/engine.js?v=4.84.1"></script>
-<script src="js/bsdata.js?v=4.76.0"></script>
+<script src="js/engine.js?v=4.84.2"></script>
+<script src="js/bsdata.js?v=4.84.2"></script>
 <script>
 (function () {
+  function loadScript(src) {
+    return new Promise(function (ok) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.onload = ok;
+      s.onerror = ok;
+      document.head.appendChild(s);
+    });
+  }
+  var deskReady = window.LR_IS_DESKTOP
+    ? loadScript('js/servoskull.js?v=4.84.2')
+        .then(function () { return loadScript('js/desk-screens.js?v=4.83.0'); })
+        .then(function () { return loadScript('js/desktop.js?v=4.84.2'); })
+    : Promise.resolve();
   // На телефоне холст живёт прямо в body (как раньше); в ПК-версии — внутри рабочей области оболочки.
   if (!window.LR_IS_DESKTOP) document.body.insertBefore(document.getElementById('c'), document.body.firstChild);
   window.LRCANVAS = document.getElementById('c');
@@ -208,10 +220,11 @@
     ['LRPTBold', 'fonts/PT_Sans-Narrow-Web-Bold.ttf'],
     ['LRPTRegular', 'fonts/PT_Sans-Narrow-Web-Regular.ttf']
   ];
-  var waits = fonts.map(function (f) {
+  var waits = [deskReady];
+  fonts.forEach(function (f) {
     var ff = new FontFace(f[0], 'url(' + f[1] + ')');
     document.fonts.add(ff);
-    return ff.load().catch(function () { });
+    waits.push(ff.load().catch(function () { }));
   });
   window.LR_ASSETS.forEach(function (p) {
     waits.push(new Promise(function (ok) {
@@ -227,7 +240,12 @@
       window.LRTEXT[name] = t;
     }).catch(function () { }));
   });
-  waits.push(window.lrPhotos.loadAll());
+  var photoKeys = [];
+  waits.push(window.lrPhotos.initKeys().then(function (ks) { photoKeys = ks || []; }));
+  var dataReady = window.lrLoadData().catch(function (e) {
+    status('Каталоги не загружены: ' + e.message);
+    window.LRDATA = null;
+  });
 
   var el = window.LRCANVAS, down = false, pts = {}, pinching = false, ignore = false, d0 = 1;
   function send(kind, e) {
@@ -284,17 +302,12 @@
 
   function status(t) { var el = document.getElementById('boot'); if (el) el.textContent = t; }
   window.lrBootStatus = status;
-  Promise.all(waits).then(function () {
-    status('Каталоги BSData…');
-    return window.lrLoadData();
-  }).catch(function (e) {
-    status('Каталоги не загружены: ' + e.message);
-    window.LRDATA = null;
-  }).then(function () {
+  Promise.all([Promise.all(waits), dataReady]).then(function () {
     var el = document.getElementById('boot');
     if (el) el.style.display = 'none';
     if (window.lrStart) window.lrStart();
     if (window.LRDATA) window.LRDATA.system = null;
+    if (window.lrPhotos && window.lrPhotos.loadAllBg) window.lrPhotos.loadAllBg(photoKeys);
   });
 })();
 if (/[?&]diag/.test(location.search)) {

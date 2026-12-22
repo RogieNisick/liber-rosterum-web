@@ -1027,12 +1027,19 @@
         var map = api('pickerCosts', { force: forceId, keys: batch });
         var body = $('#catBody', deskApp);
         if (body && map) {
+          var els = body.querySelectorAll('.cat-row-pts');
+          var byKey = Object.create(null);
+          for (var i = 0; i < els.length; i++) {
+            var dk = els[i].getAttribute('data-cost-key');
+            if (!dk) continue;
+            if (!byKey[dk]) byKey[dk] = [];
+            byKey[dk].push(els[i]);
+          }
           for (var k in map) {
             if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
-            var els = body.querySelectorAll('.cat-row-pts');
-            for (var i = 0; i < els.length; i++) {
-              if (els[i].getAttribute('data-cost-key') === k) els[i].textContent = map[k];
-            }
+            var list = byKey[k];
+            if (!list) continue;
+            for (var j = 0; j < list.length; j++) list[j].textContent = map[k];
           }
         }
       } catch (e) { return; }

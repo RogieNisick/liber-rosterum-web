@@ -15,8 +15,8 @@ html.desk {
   --side-w: 234px;
   --top-h: 52px;
   --bg0: #080b09;
-  --bg1: rgba(13, 19, 15, .86);
-  --bg2: rgba(18, 26, 21, .90);
+  --bg1: rgba(13, 19, 15, .93);
+  --bg2: rgba(18, 26, 21, .96);
   --panel: linear-gradient(180deg, rgba(28, 36, 30, .94) 0%, rgba(15, 20, 17, .96) 58%, rgba(10, 13, 11, .97) 100%);
   --panel-solid: #141b16;
   --panel-2: #1a241e;
@@ -50,8 +50,8 @@ html.desk {
   --font-narrow: 'DeskPT', 'Segoe UI', sans-serif;
 }
 html.desk body.sys40k {
-  --bg1: rgba(10, 17, 26, .88);
-  --bg2: rgba(15, 25, 38, .92);
+  --bg1: rgba(10, 17, 26, .94);
+  --bg2: rgba(15, 25, 38, .96);
   --panel: linear-gradient(180deg, rgba(22, 34, 48, .94) 0%, rgba(12, 19, 28, .96) 60%, rgba(8, 12, 18, .97) 100%);
   --panel-solid: #111a26;
   --panel-2: #162231;
@@ -64,8 +64,8 @@ html.desk body.sys40k {
   --phos: #8cc8f8;
 }
 html.desk body.newyear {
-  --bg1: rgba(9, 22, 34, .82);
-  --bg2: rgba(15, 34, 48, .88);
+  --bg1: rgba(9, 22, 34, .90);
+  --bg2: rgba(15, 34, 48, .94);
   --panel: linear-gradient(180deg, rgba(21, 44, 59, .92) 0%, rgba(11, 25, 36, .95) 60%, rgba(7, 16, 24, .96) 100%);
   --panel-solid: #0f2433;
   --panel-2: #163144;
@@ -85,8 +85,8 @@ html.desk body.newyear {
 }
 html.desk body.light {
   --bg0: #dfd2b6;
-  --bg1: rgba(242, 231, 204, .90);
-  --bg2: rgba(235, 220, 186, .94);
+  --bg1: rgba(242, 231, 204, .96);
+  --bg2: rgba(235, 220, 186, .98);
   --panel: linear-gradient(180deg, rgba(249, 240, 218, .96) 0%, rgba(234, 219, 185, .96) 100%);
   --panel-solid: #f4ebd4;
   --panel-2: #ece0c2;
@@ -443,7 +443,6 @@ html.desk #sidebar {
   display: flex;
   flex-direction: column;
   background: var(--bg1);
-  backdrop-filter: blur(12px);
   border-right: 1.5px solid var(--line);
   box-shadow: 4px 0 24px rgba(0, 0, 0, .28);
   min-width: 0;
@@ -598,7 +597,6 @@ html.desk #topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 0 14px;
   background: var(--bg1);
-  backdrop-filter: blur(12px);
   border-bottom: 1.5px solid var(--line);
   user-select: none;
   z-index: 14;
@@ -950,7 +948,7 @@ html.desk .ed-shell { flex: 1 1 auto; min-height: 0; display: flex; flex-directi
 html.desk .ed-bar {
   flex: none; min-height: 56px; padding: 8px 16px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: var(--bg2); backdrop-filter: blur(10px);
+  background: var(--bg2);
   border-bottom: 1.5px solid var(--line);
   box-shadow: inset 0 2px 0 var(--fac-accent, var(--sys));
 }
@@ -982,7 +980,7 @@ html.desk .ed-cols {
 }
 @media (max-width: 1100px) { html.desk .ed-cols { grid-template-columns: 300px minmax(0, 1fr); } }
 html.desk .ed-col { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-html.desk .ed-col-army { background: var(--bg1); backdrop-filter: blur(8px); border-right: 1px solid var(--line); }
+html.desk .ed-col-army { background: var(--bg1); border-right: 1px solid var(--line); }
 html.desk .ed-col-stage { background: rgba(6, 9, 7, .38); min-width: 0; }
 html.desk body.light .ed-col-stage { background: rgba(235, 222, 194, .42); }
 html.desk .army-actions { display: flex; gap: 6px; align-items: center; }
@@ -996,7 +994,7 @@ html.desk .col-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 
 /* ---- Просторный мультиколоночный каталог справа ---- */
 html.desk .stage-head {
   flex: none; padding: 12px 20px; border-bottom: 1px solid var(--line);
-  background: var(--bg2); backdrop-filter: blur(10px);
+  background: var(--bg2);
   display: flex; flex-direction: column; gap: 10px;
 }
 html.desk .stage-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -1384,7 +1382,7 @@ html.desk .drop-item:hover { background: var(--panel-3); }
 html.desk .drop-item.danger { color: var(--bad); }
 html.desk .drop-sep { height: 1px; background: var(--line); margin: 4px 6px; }
 
-html.desk .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, .68); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 24px; }
+html.desk .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, .76); display: flex; align-items: center; justify-content: center; padding: 24px; }
 html.desk .modal { position: relative; width: min(580px, 100%); max-height: calc(100vh - 64px); overflow-y: auto; padding: 22px 24px; border-radius: 12px; background: var(--panel-solid); border: 1.5px solid var(--line-2); box-shadow: 0 28px 80px rgba(0, 0, 0, .75); animation: screenIn .22s ease; }
 html.desk .modal-wide { width: min(760px, 100%); }
 html.desk .modal-close { position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text-dim); }

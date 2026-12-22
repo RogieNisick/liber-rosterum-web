@@ -25,6 +25,13 @@
 
   var bgCtx = bgCanvas.getContext('2d');
   var shCtx = shrineCanvas.getContext('2d');
+  var staticBgCanvas = document.createElement('canvas');
+  var staticBgCtx = staticBgCanvas.getContext('2d');
+  var staticBgKey = '';
+  var crystalSprites = {};
+  var shrineCleared = false;
+  var BG_STEP = 36;
+  var lastBgAt = 0;
 
   var imgs = {};
   function preload(name, src) {
@@ -216,11 +223,40 @@
     ctx.restore();
   }
 
-  function renderBg(t, dt) {
-    var ctx = bgCtx;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    var ny = isNewYear(), light = isLight(), w40 = is40k();
+  function crystalSprite(color) {
+    if (crystalSprites[color]) return crystalSprites[color];
+    var sz = 48;
+    var c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    var x = c.getContext('2d');
+    var r = 18;
+    x.save();
+    x.translate(sz / 2, sz / 2);
+    x.strokeStyle = color;
+    x.lineWidth = Math.max(1.2, r * 0.13);
+    x.lineCap = 'round';
+    for (var i = 0; i < 6; i++) {
+      x.beginPath();
+      x.moveTo(0, 0); x.lineTo(0, -r);
+      var b1 = -r * 0.62, b2 = -r * 0.38;
+      x.moveTo(0, b1); x.lineTo(-r * 0.24, b1 - r * 0.18);
+      x.moveTo(0, b1); x.lineTo(r * 0.24, b1 - r * 0.18);
+      x.moveTo(0, b2); x.lineTo(-r * 0.16, b2 - r * 0.12);
+      x.moveTo(0, b2); x.lineTo(r * 0.16, b2 - r * 0.12);
+      x.stroke();
+      x.rotate(Math.PI / 3);
+    }
+    x.restore();
+    crystalSprites[color] = c;
+    return c;
+  }
 
+  function buildStaticBg(ny, light, w40) {
+    staticBgCanvas.width = Math.max(1, Math.round(W * DPR));
+    staticBgCanvas.height = Math.max(1, Math.round(H * DPR));
+    var ctx = staticBgCtx;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
     if (light && !ny) {
       var lg = ctx.createLinearGradient(0, 0, W * 0.4, H);
       lg.addColorStop(0, '#f2e5c4'); lg.addColorStop(0.55, '#e5d2a5'); lg.addColorStop(1, '#d8be89');
@@ -229,11 +265,7 @@
       var lv = ctx.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.3, W / 2, H * 0.48, Math.max(W, H) * 0.72);
       lv.addColorStop(0, 'rgba(0,0,0,0)'); lv.addColorStop(1, 'rgba(58,32,10,0.34)');
       ctx.fillStyle = lv; ctx.fillRect(0, 0, W, H);
-      return;
-    }
-
-    if (ny) {
-      // Зимнее небо («Зимний Скрипторий Империума» из NewYear.java)
+    } else if (ny) {
       var ng = ctx.createLinearGradient(0, 0, 0, H);
       if (light) {
         ng.addColorStop(0, '#cfe0f0'); ng.addColorStop(0.5, '#dde8f2'); ng.addColorStop(1, '#e8eef5');
@@ -241,13 +273,7 @@
         ng.addColorStop(0, '#050b16'); ng.addColorStop(0.28, '#0a1628'); ng.addColorStop(0.60, '#0e2130'); ng.addColorStop(0.84, '#12232b'); ng.addColorStop(1, '#1a1614');
       }
       ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
-
       if (!light) {
-        // северное сияние
-        var au = ctx.createRadialGradient(W * 0.35 + Math.sin(t * 0.25) * 90, H * 0.16, 10, W * 0.35, H * 0.16, W * 0.42);
-        au.addColorStop(0, 'rgba(105,215,245,0.10)'); au.addColorStop(0.5, 'rgba(95,210,165,0.05)'); au.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = au; ctx.fillRect(0, 0, W, H);
-        // луна и ореол
         var mx = W * 0.84, my = H * 0.16;
         var mg = ctx.createRadialGradient(mx, my, 4, mx, my, 170);
         mg.addColorStop(0, 'rgba(210,234,255,0.22)'); mg.addColorStop(1, 'rgba(210,234,255,0)');
@@ -256,21 +282,61 @@
         ctx.beginPath(); ctx.arc(mx, my, 16, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#091527';
         ctx.beginPath(); ctx.arc(mx - 6, my - 3, 13.5, 0, Math.PI * 2); ctx.fill();
-        // звёзды
+        drawGothicArches(ctx, 'rgba(184,220,255,0.06)', W, H);
+        drawWinterHorizon(ctx, W, H);
+        drawWinterPineCorner(ctx, W, 50, 145, false);
+      }
+    } else {
+      var cg = ctx.createLinearGradient(0, 0, 0, H);
+      if (w40) {
+        cg.addColorStop(0, '#0d1520'); cg.addColorStop(0.55, '#090f17'); cg.addColorStop(1, '#06090e');
+      } else {
+        cg.addColorStop(0, '#0e1711'); cg.addColorStop(0.55, '#0a110c'); cg.addColorStop(1, '#060906');
+      }
+      ctx.fillStyle = cg; ctx.fillRect(0, 0, W, H);
+      var topG = ctx.createRadialGradient(W * 0.55, -H * 0.06, 20, W * 0.55, -H * 0.06, H * 0.62);
+      topG.addColorStop(0, w40 ? 'rgba(92,158,224,0.16)' : 'rgba(207,168,91,0.14)');
+      topG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = topG; ctx.fillRect(0, 0, W, H);
+      var botG = ctx.createRadialGradient(W * 0.55, H * 1.04, 10, W * 0.55, H * 1.04, H * 0.45);
+      botG.addColorStop(0, 'rgba(224,138,48,0.16)'); botG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = botG; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = w40 ? 'rgba(130,190,245,0.025)' : 'rgba(155,229,138,0.025)';
+      for (var gx = 0; gx < W; gx += 42) ctx.fillRect(gx, 0, 1, H);
+      for (var gy = 0; gy < H; gy += 42) ctx.fillRect(0, gy, W, 1);
+      drawGothicArches(ctx, w40 ? 'rgba(130,190,245,0.055)' : 'rgba(155,229,138,0.05)', W, H);
+    }
+    staticBgKey = W + ':' + H + ':' + DPR + ':' + (ny ? 1 : 0) + ':' + (light ? 1 : 0) + ':' + (w40 ? 1 : 0);
+  }
+
+  function renderBg(t, dt) {
+    var ny = isNewYear(), light = isLight(), w40 = is40k();
+    var key = W + ':' + H + ':' + DPR + ':' + (ny ? 1 : 0) + ':' + (light ? 1 : 0) + ':' + (w40 ? 1 : 0);
+    var rebuilt = false;
+    if (staticBgKey !== key) { buildStaticBg(ny, light, w40); rebuilt = true; }
+    if (light && !ny && !rebuilt) return;
+
+    var ctx = bgCtx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(staticBgCanvas, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (light && !ny) return;
+
+    if (ny) {
+      if (!light) {
+        var au = ctx.createRadialGradient(W * 0.35 + Math.sin(t * 0.25) * 90, H * 0.16, 10, W * 0.35, H * 0.16, W * 0.42);
+        au.addColorStop(0, 'rgba(105,215,245,0.10)'); au.addColorStop(0.5, 'rgba(95,210,165,0.05)'); au.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = au; ctx.fillRect(0, 0, W, H);
         for (var i = 0; i < stars.length; i++) {
           var st = stars[i];
           var sa = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.9 + st.p));
           ctx.fillStyle = 'rgba(230,244,255,' + sa.toFixed(3) + ')';
           ctx.beginPath(); ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2); ctx.fill();
         }
-        drawGothicArches(ctx, 'rgba(184,220,255,0.06)', W, H);
-        drawWinterHorizon(ctx, W, H);
-        drawWinterPineCorner(ctx, W, 50, 145, false);
         drawEdgeCandle(ctx, 270, H, 118, t, 1.1);
         drawEdgeCandle(ctx, W - 46, H, 128, t, 2.9);
       }
 
-      // падающий снег: дальние точки
       for (var f = 0; f < farFlakes.length; f++) {
         var ff = farFlakes[f];
         ff.y += (ff.v * dt) / H;
@@ -279,7 +345,6 @@
         ctx.fillStyle = light ? 'rgba(120,155,190,' + (ff.a * 0.7).toFixed(3) + ')' : 'rgba(235,246,255,' + ff.a.toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(fx, ff.y * H, ff.r, 0, Math.PI * 2); ctx.fill();
       }
-      // падающий снег: резные кристаллы
       for (var k = 0; k < flakes.length; k++) {
         var fl = flakes[k];
         fl.y += (fl.v * dt) / H;
@@ -287,45 +352,24 @@
         if (fl.y > 1.05) { fl.y = -0.05; fl.x = Math.random(); }
         var xk = fl.x * W + Math.sin(t * 0.7 + fl.p) * fl.sw;
         var col = fl.blue ? (light ? '#6e9ec9' : '#c6e6ff') : (light ? '#9eb8d0' : '#f4f9ff');
-        drawCrystalFlake(ctx, xk, fl.y * H, fl.sz, fl.rot, col, light ? fl.a * 0.75 : fl.a);
+        var sp = crystalSprite(col);
+        var dsz = fl.sz * (48 / 18);
+        ctx.save();
+        ctx.translate(xk, fl.y * H);
+        ctx.rotate(fl.rot);
+        ctx.globalAlpha = light ? fl.a * 0.75 : fl.a;
+        ctx.drawImage(sp, -dsz / 2, -dsz / 2, dsz, dsz);
+        ctx.restore();
       }
       return;
     }
 
-    // Обычная тёмная тема «Когитатор»
-    var cg = ctx.createLinearGradient(0, 0, 0, H);
-    if (w40) {
-      cg.addColorStop(0, '#0d1520'); cg.addColorStop(0.55, '#090f17'); cg.addColorStop(1, '#06090e');
-    } else {
-      cg.addColorStop(0, '#0e1711'); cg.addColorStop(0.55, '#0a110c'); cg.addColorStop(1, '#060906');
-    }
-    ctx.fillStyle = cg; ctx.fillRect(0, 0, W, H);
-
-    // мягкий верхний ореол системы и нижнее свечное тепло
-    var topG = ctx.createRadialGradient(W * 0.55, -H * 0.06, 20, W * 0.55, -H * 0.06, H * 0.62);
-    topG.addColorStop(0, w40 ? 'rgba(92,158,224,0.16)' : 'rgba(207,168,91,0.14)');
-    topG.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = topG; ctx.fillRect(0, 0, W, H);
-
-    var botG = ctx.createRadialGradient(W * 0.55, H * 1.04, 10, W * 0.55, H * 1.04, H * 0.45);
-    botG.addColorStop(0, 'rgba(224,138,48,0.16)'); botG.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = botG; ctx.fillRect(0, 0, W, H);
-
-    // тонкая фосфорная сетка
-    ctx.fillStyle = w40 ? 'rgba(130,190,245,0.025)' : 'rgba(155,229,138,0.025)';
-    for (var gx = 0; gx < W; gx += 42) ctx.fillRect(gx, 0, 1, H);
-    for (var gy = 0; gy < H; gy += 42) ctx.fillRect(0, gy, W, 1);
-
-    drawGothicArches(ctx, w40 ? 'rgba(130,190,245,0.055)' : 'rgba(155,229,138,0.05)', W, H);
-
-    // бегущая полоса развёртки
     var by = ((t * 0.055) % 1) * H;
     var sg = ctx.createLinearGradient(0, by - 46, 0, by + 6);
     sg.addColorStop(0, 'rgba(155,229,138,0)');
     sg.addColorStop(1, w40 ? 'rgba(130,195,250,0.045)' : 'rgba(155,229,138,0.045)');
     ctx.fillStyle = sg; ctx.fillRect(0, by - 46, W, 52);
 
-    // золотые пылинки в свете
     for (var m = 0; m < motes.length; m++) {
       var mt = motes[m];
       var my2 = (mt.y - t * 0.011 * mt.s) % 1;
@@ -336,7 +380,6 @@
       ctx.beginPath(); ctx.arc(mx2 * W, my2 * H, 0.7 + mt.s * 0.9, 0, Math.PI * 2); ctx.fill();
     }
 
-    // свечи в нижних углах (как в мобильной версии)
     drawEdgeCandle(ctx, 270, H, 112, t, 0.6);
     drawEdgeCandle(ctx, W - 46, H, 126, t, 2.3);
   }
@@ -662,10 +705,18 @@
   }
 
   function renderShrine(now, t, dt) {
+    if (!shrineActive) {
+      if (!shrineCleared) {
+        shCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        shCtx.clearRect(0, 0, W, H);
+        shrineCleared = true;
+      }
+      return;
+    }
+    shrineCleared = false;
     var ctx = shCtx;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    if (!shrineActive) return;
 
     var anyLeft = false;
     for (var i = items.length - 1; i >= 0; i--) {
@@ -774,7 +825,11 @@
     var dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     var t = (now - t0) / 1000;
-    renderBg(t, dt);
+    if (now - lastBgAt >= BG_STEP) {
+      var bgDt = lastBgAt ? Math.min(0.1, (now - lastBgAt) / 1000) : dt;
+      lastBgAt = now;
+      renderBg(t, bgDt);
+    }
     renderShrine(now, t, dt);
   }
   resizeCanvases();

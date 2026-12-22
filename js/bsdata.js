@@ -8,26 +8,59 @@
   var SYSTEM = is40k ? 'Warhammer 40,000.json' : 'Horus Heresy 3rd Edition.json';
   var DIR40K = 'data40k/';
 
+  var dbp = null;
   function db() {
-    return new Promise(function (ok, err) {
+    if (!dbp) dbp = new Promise(function (ok, err) {
       var rq = indexedDB.open(is40k ? 'liber-full-40k' : 'liber-full', 1);
       rq.onupgradeneeded = function () { rq.result.createObjectStore('files'); };
       rq.onsuccess = function () { ok(rq.result); };
-      rq.onerror = function () { err(rq.error); };
+      rq.onerror = function () { dbp = null; err(rq.error); };
     });
+    return dbp;
   }
   function idb(mode, fn) {
     return db().then(function (d) {
       return new Promise(function (ok, err) {
         var t = d.transaction('files', mode), r = fn(t.objectStore('files'));
-        t.oncomplete = function () { d.close(); ok(r.result); };
-        t.onabort = function () { d.close(); err(t.error); };
+        t.oncomplete = function () { ok(r.result); };
+        t.onabort = function () { err(t.error); };
+        t.onerror = function () { err(t.error); };
       });
     });
   }
   var get = function (k) { return idb('readonly', function (s) { return s.get(k); }); };
-  var has = function (k) { return idb('readonly', function (s) { return s.count(k); }); };
   var put = function (k, v) { return idb('readwrite', function (s) { return s.put(v, k); }); };
+  function allKeys() {
+    return db().then(function (d) {
+      return new Promise(function (ok, err) {
+        var t = d.transaction('files', 'readonly'), s = t.objectStore('files');
+        if (s.getAllKeys) {
+          var r = s.getAllKeys();
+          r.onsuccess = function () { ok(r.result || []); };
+          r.onerror = function () { err(r.error); };
+        } else {
+          var out = [], c = s.openCursor();
+          c.onsuccess = function () { var cur = c.result; if (!cur) { ok(out); return; } out.push(cur.key); cur.continue(); };
+          c.onerror = function () { err(c.error); };
+        }
+      });
+    });
+  }
+  function getMany(keys) {
+    return db().then(function (d) {
+      return new Promise(function (ok, err) {
+        var t = d.transaction('files', 'readonly'), s = t.objectStore('files');
+        var out = new Array(keys.length);
+        keys.forEach(function (k, idx) {
+          var r = s.get(k);
+          r.onsuccess = function () { out[idx] = r.result; };
+        });
+        t.oncomplete = function () { ok(out); };
+        t.onabort = function () { err(t.error); };
+        t.onerror = function () { err(t.error); };
+      });
+    });
+  }
   function status(t) { var el = document.getElementById('boot'); if (el) el.textContent = t; }
 
   function raw(repo, rev, name) {
@@ -96,10 +129,10 @@
   function loadItems(items, meta) {
     if (meta.source !== 'nr' && is40k) meta.sha = {};
     if (meta.source && meta.source !== 'nr' && is40k) meta.names = null;
-    return Promise.all(items.map(function (it) {
-      return has(it.name).then(function (present) { return (!present || meta.sha[it.name] !== it.sha) ? it : null; });
-    })).then(function (all) {
-      var todo = all.filter(function (x) { return x; });
+    return allKeys().then(function (ks) {
+      var presentMap = {};
+      for (var j = 0; j < ks.length; j++) presentMap[ks[j]] = 1;
+      var todo = items.filter(function (it) { return !presentMap[it.name] || meta.sha[it.name] !== it.sha; });
       var done = 0;
       var chunks = [];
       for (var i = 0; i < todo.length; i += 6) chunks.push(todo.slice(i, i + 6));
@@ -119,7 +152,7 @@
     meta.source = source;
     return put('_meta', meta).then(function () {
       var names = (meta.names || []).filter(function (n) { return n !== SYSTEM; });
-      return Promise.all([get(SYSTEM)].concat(names.map(get))).then(function (texts) {
+      return getMany([SYSTEM].concat(names)).then(function (texts) {
         if (!texts[0]) throw new Error('нет файла системы');
         window.LRDATA = { system: texts[0], names: names, texts: texts.slice(1), meta: JSON.stringify(meta) };
       });

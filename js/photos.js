@@ -2,7 +2,8 @@
 // Картинки доступны подложке через window.LRIMG: «photo:<ключ>» — кадр, «photosrc:<ключ>» — исходник (грузится по требованию).
 // Старые фото из localStorage (lr-photo/<ключ>) при запуске переезжают в IndexedDB. Вызывается из lrshim/Photos.java.
 (function () {
-  var dbp = null, SRC_MAX = 1600;
+  var dbp = null, SRC_MAX = 1600, blobUrls = {}, inflight = {};
+  window.LRPHOTO_KEYS = window.LRPHOTO_KEYS || {};
 
   function db() {
     if (!dbp) dbp = new Promise(function (ok, err) {
@@ -20,11 +21,18 @@
   function del(name, k) { return st(name, 'readwrite').then(function (s) { return wrap(s.delete(k)); }); }
   function errText(e) { return 'ERR:' + (e && e.message ? e.message : e); }
 
-  function imgFromBlob(blob) {
+  function imgFromBlob(blob, revokeKey) {
     return new Promise(function (ok, err) {
       var url = URL.createObjectURL(blob), im = new Image();
+      if (revokeKey) {
+        if (blobUrls[revokeKey]) try { URL.revokeObjectURL(blobUrls[revokeKey]); } catch (e) { }
+        blobUrls[revokeKey] = url;
+      }
       im.onload = function () { ok(im); };
-      im.onerror = function () { err(new Error('Не удалось открыть снимок')); };
+      im.onerror = function () {
+        if (revokeKey && blobUrls[revokeKey] === url) { try { URL.revokeObjectURL(url); } catch (e) { } delete blobUrls[revokeKey]; }
+        err(new Error('Не удалось открыть снимок'));
+      };
       im.src = url;
     });
   }
@@ -33,34 +41,79 @@
   }
   function blobToDataUrl(b) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.readAsDataURL(b); }); }
 
-  window.lrPhotos = {
-    /** Перенос из localStorage и загрузка всех кадров в LRIMG (ждёт index.html до запуска). */
-    loadAll: function () {
-      window.LRIMG = window.LRIMG || {};
-      var old = [];
-      try {
-        Object.keys(localStorage).forEach(function (k) { if (k.indexOf('lr-photo/') === 0) old.push(k); });
-      } catch (e) { }
-      var mig = old.reduce(function (chain, k) {
-        return chain.then(function () {
-          var data = localStorage.getItem(k);
-          return fetch(data).then(function (r) { return r.blob(); }).then(function (b) { return put('img', k.substring('lr-photo/'.length), b); })
-            .then(function () { localStorage.removeItem(k); });
-        }).catch(function () { });
-      }, Promise.resolve());
-      return mig.then(function () {
-        return st('img', 'readonly').then(function (s) {
-          return new Promise(function (ok, err) {
-            var out = [], c = s.openCursor();
-            c.onsuccess = function () { var cur = c.result; if (!cur) { ok(out); return; } out.push([cur.key, cur.value]); cur.continue(); };
-            c.onerror = function () { err(c.error); };
-          });
-        });
-      }).then(function (all) {
-        return Promise.all(all.map(function (kv) {
-          return imgFromBlob(kv[1]).then(function (im) { window.LRIMG['photo:' + kv[0]] = im; }).catch(function () { });
-        }));
+  function revokePhoto(key) {
+    var k1 = 'photo:' + key, k2 = 'photosrc:' + key;
+    if (blobUrls[k1]) { try { URL.revokeObjectURL(blobUrls[k1]); } catch (e) { } delete blobUrls[k1]; }
+    if (blobUrls[k2]) { try { URL.revokeObjectURL(blobUrls[k2]); } catch (e) { } delete blobUrls[k2]; }
+  }
+
+  function migrateOld() {
+    var old = [];
+    try {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('lr-photo/') === 0) old.push(k); });
+    } catch (e) { }
+    return old.reduce(function (chain, k) {
+      return chain.then(function () {
+        var data = localStorage.getItem(k);
+        return fetch(data).then(function (r) { return r.blob(); }).then(function (b) { return put('img', k.substring('lr-photo/'.length), b); })
+          .then(function () { localStorage.removeItem(k); });
       }).catch(function () { });
+    }, Promise.resolve());
+  }
+
+  function ensurePhoto(key) {
+    if (!key || !window.LRIMG) return Promise.resolve(null);
+    if (window.LRIMG['photo:' + key]) return Promise.resolve(window.LRIMG['photo:' + key]);
+    if (inflight[key]) return inflight[key];
+    inflight[key] = get('img', key).then(function (b) {
+      if (!b) return null;
+      return imgFromBlob(b, 'photo:' + key).then(function (im) {
+        window.LRIMG['photo:' + key] = im;
+        window.LRPHOTO_KEYS[key] = 1;
+        if (window.lrPhotosUpdated) window.lrPhotosUpdated();
+        return im;
+      });
+    }).catch(function () { return null; }).then(function (res) { delete inflight[key]; return res; });
+    return inflight[key];
+  }
+
+  window.lrPhotos = {
+    /** Быстрый старт: перенос старых фото и список ключей из IndexedDB без блокирующего декодирования всех снимков. */
+    initKeys: function () {
+      window.LRIMG = window.LRIMG || {};
+      window.LRPHOTO_KEYS = window.LRPHOTO_KEYS || {};
+      return migrateOld().then(function () {
+        return window.lrPhotos.listKeys();
+      }).then(function (keys) {
+        for (var i = 0; i < keys.length; i++) window.LRPHOTO_KEYS[keys[i]] = 1;
+        return keys;
+      }).catch(function () { return []; });
+    },
+
+    /** Приоритетная подгрузка одного фото в LRIMG. */
+    ensure: ensurePhoto,
+
+    /** Фоновая догрузка фото батчами: первые 24 — сразу, остальные с уступками кадра. */
+    loadAllBg: function (keys) {
+      var list = (keys || Object.keys(window.LRPHOTO_KEYS || {})).slice();
+      var first = list.slice(0, 24), rest = list.slice(24);
+      Promise.all(first.map(ensurePhoto)).then(function () {
+        function nextBatch(idx) {
+          if (idx >= rest.length) return;
+          var chunk = rest.slice(idx, idx + 4);
+          Promise.all(chunk.map(ensurePhoto)).then(function () {
+            setTimeout(function () { nextBatch(idx + 4); }, 16);
+          });
+        }
+        if (rest.length) setTimeout(function () { nextBatch(0); }, 16);
+      });
+    },
+
+    /** Совместимость: полный прогрев всех фото. */
+    loadAll: function () {
+      return window.lrPhotos.initKeys().then(function (keys) {
+        return Promise.all(keys.map(ensurePhoto));
+      });
     },
 
     /** Выбор снимка (галерея или камера): исходник ужимается до 1600 px, EXIF-поворот учитывается; кадр = весь снимок. */
@@ -79,11 +132,12 @@
           cv.height = Math.max(1, Math.round(h * k));
           cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
           return toBlob(cv, 0.9).then(function (blob) {
-            return put('src', key, blob).then(function () { return put('img', key, blob); }).then(function () { return imgFromBlob(blob); });
+            return put('src', key, blob).then(function () { return put('img', key, blob); }).then(function () { return imgFromBlob(blob, 'photo:' + key); });
           });
         }).then(function (im) {
           window.LRIMG['photo:' + key] = im;
           window.LRIMG['photosrc:' + key] = im;
+          window.LRPHOTO_KEYS[key] = 1;
           if (window.lrSync && window.lrSync.touchPhoto) window.lrSync.touchPhoto(key, false);
           cb('ok');
         }, function (e) {
@@ -98,13 +152,14 @@
       if (window.LRIMG['photosrc:' + key]) { cb('ok'); return; }
       get('src', key).then(function (b) { return b || get('img', key); }).then(function (b) {
         if (!b) throw new Error('Фото не найдено');
-        return imgFromBlob(b);
+        return imgFromBlob(b, 'photosrc:' + key);
       }).then(function (im) { window.LRIMG['photosrc:' + key] = im; cb('ok'); }, function (e) { cb(errText(e)); });
     },
 
     /** Сохранить кадр: LRIMG обновляется сразу (холст), в IndexedDB — следом; о неудаче сообщает cb. */
     saveCrop: function (key, canvas, cb) {
       window.LRIMG['photo:' + key] = canvas;
+      window.LRPHOTO_KEYS[key] = 1;
       toBlob(canvas, 0.88).then(function (b) { return put('img', key, b); })
         .then(function () {
           if (window.lrSync && window.lrSync.touchPhoto) window.lrSync.touchPhoto(key, false);
@@ -115,14 +170,18 @@
     },
 
     remove: function (key) {
+      revokePhoto(key);
       if (window.LRIMG) { delete window.LRIMG['photo:' + key]; delete window.LRIMG['photosrc:' + key]; }
+      if (window.LRPHOTO_KEYS) delete window.LRPHOTO_KEYS[key];
       del('img', key).catch(function () { });
       del('src', key).catch(function () { });
       if (window.lrSync && window.lrSync.touchPhoto) window.lrSync.touchPhoto(key, true);
     },
 
     removeSilent: function (key) {
+      revokePhoto(key);
       if (window.LRIMG) { delete window.LRIMG['photo:' + key]; delete window.LRIMG['photosrc:' + key]; }
+      if (window.LRPHOTO_KEYS) delete window.LRPHOTO_KEYS[key];
       del('img', key).catch(function () { });
       del('src', key).catch(function () { });
     },
@@ -177,8 +236,9 @@
     },
 
     saveBlobSilent: function (key, blob) {
-      return imgFromBlob(blob).then(function (im) {
+      return imgFromBlob(blob, 'photo:' + key).then(function (im) {
         window.LRIMG['photo:' + key] = im;
+        window.LRPHOTO_KEYS[key] = 1;
         return put('img', key, blob);
       });
     },
@@ -188,8 +248,9 @@
         var bin = atob(b64), u8 = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         var blob = new Blob([u8], { type: 'image/jpeg' });
-        return imgFromBlob(blob).then(function (im) {
+        return imgFromBlob(blob, 'photo:' + key).then(function (im) {
           window.LRIMG['photo:' + key] = im;
+          window.LRPHOTO_KEYS[key] = 1;
           return put('img', key, blob);
         });
       } catch (e) { return Promise.reject(e); }
@@ -218,8 +279,9 @@
         var bin = atob(b64), u8 = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         var blob = new Blob([u8], { type: 'image/jpeg' });
-        imgFromBlob(blob).then(function (im) {
+        imgFromBlob(blob, 'photo:' + key).then(function (im) {
           window.LRIMG['photo:' + key] = im;
+          window.LRPHOTO_KEYS[key] = 1;
           return put('img', key, blob);
         }).then(function () {
           if (window.lrSync && window.lrSync.touchPhoto) window.lrSync.touchPhoto(key, false);
