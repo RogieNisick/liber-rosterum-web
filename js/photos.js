@@ -160,6 +160,29 @@
       }).catch(function () { return ''; });
     },
 
+    getBlob: function (key, max) {
+      var im = window.LRIMG && window.LRIMG['photo:' + key];
+      var srcP = im ? Promise.resolve(im) : get('img', key).then(function (b) { return b ? imgFromBlob(b) : null; });
+      return srcP.then(function (img) {
+        if (!img) return null;
+        var w = img.naturalWidth || img.width || 0, h = img.naturalHeight || img.height || 0;
+        if (!w || !h) return null;
+        var k = Math.min(1, (max || 1024) / Math.max(w, h));
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(w * k));
+        cv.height = Math.max(1, Math.round(h * k));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        return toBlob(cv, 0.82);
+      }).catch(function () { return null; });
+    },
+
+    saveBlobSilent: function (key, blob) {
+      return imgFromBlob(blob).then(function (im) {
+        window.LRIMG['photo:' + key] = im;
+        return put('img', key, blob);
+      });
+    },
+
     saveB64Silent: function (key, b64) {
       try {
         var bin = atob(b64), u8 = new Uint8Array(bin.length);

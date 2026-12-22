@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liber Rosterum — Вход через Google</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0f0c; color: #f0dfad; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .box { padding: 28px 32px; border: 1px solid rgba(207, 168, 91, .35); border-radius: 12px; background: #101713; max-width: 360px; }
+  h1 { margin: 0 0 8px; font-size: 18px; letter-spacing: .04em; }
+  p { margin: 0; font-size: 13.5px; color: #b7aa8a; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 id="t">Подключаю Google Диск…</h1>
+  <p id="m">Можно закрыть это окно, если оно не закроется автоматически.</p>
+</div>
+<script>
+(function () {
+  var hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  var search = new URLSearchParams(location.search || '');
+  var payload = {
+    type: 'lr_google_oauth',
+    access_token: hash.get('access_token') || '',
+    expires_in: Number(hash.get('expires_in') || 3600),
+    state: hash.get('state') || search.get('state') || '',
+    error: hash.get('error') || search.get('error') || ''
+  };
+  try {
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage(payload, location.origin);
+      document.getElementById('t').textContent = payload.error ? 'Вход отменён' : 'Готово!';
+      setTimeout(function () { window.close(); }, 180);
+      return;
+    }
+  } catch (e) { }
+  try {
+    localStorage.setItem('lr:gd_pending_oauth', JSON.stringify(payload));
+  } catch (e) { }
+  location.replace('./index.html');
+})();
+</script>
+</body>
+</html>

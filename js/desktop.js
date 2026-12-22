@@ -1985,7 +1985,7 @@
     deskApp.innerHTML = '<div class="scroll-page"><div class="page-inner">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">' +
         '<div><h1 style="margin:0;font-family:var(--font-display);font-size:22px;color:var(--gold-3)">НАСТРОЙКИ</h1>' +
-        '<div style="font-size:12.5px;color:var(--text-dim)">Liber Rosterum ' + esc(s.version) + ' · ПК-версия (UI 4.83)</div></div>' +
+        '<div style="font-size:12.5px;color:var(--text-dim)">Liber Rosterum ' + esc(s.version) + ' · ПК-версия (UI 4.84)</div></div>' +
         '<button class="btn btn-ghost btn-sm" id="setBack">← Назад</button>' +
       '</div>' +
       '<div class="set-grid">' +
@@ -2016,11 +2016,18 @@
         '</div>' +
         '<div class="set-card" style="grid-column:1/-1"><h2>Облачная синхронизация</h2>' +
           '<div class="set-row"><div><div class="set-lbl">Телефон ↔ ПК ↔ iPhone</div>' +
-          '<div class="set-sub">Ростеры (HH3/40k), коллекция, фото миниатюр, активные битвы и профиль/закладки</div></div>' +
-          '<span class="sync-pill' + (s.syncEnabled ? (s.syncStatus && s.syncStatus.indexOf('Ошибка') === 0 ? ' err' : ' ok') : '') + '">' + esc(s.syncStatus || 'Выключено') + '</span></div>' +
-          actRow('syncConfig', s.syncEnabled ? 'Изменить ключ синхронизации' : 'Настроить ключ синхронизации', 'Одинаковый SYNC_KEY на телефоне и в браузере (Google Apps Script + Диск)', s.syncEnabled ? 'Изменить' : 'Настроить') +
+          '<div class="set-sub">Личный Google Диск игрока (скрытая папка приложения) — ростеры, коллекция, фото, битвы и профиль</div></div>' +
+          '<span class="sync-pill' + (s.syncEnabled ? ((s.syncNeedReauth || (s.syncStatus && s.syncStatus.indexOf('ошибка') >= 0)) ? ' err' : ' ok') : '') + '">' + esc(s.syncStatus || 'Выключено') + '</span></div>' +
+          (s.syncMode === 'gdrive' && s.syncEnabled
+            ? ('<div class="set-row"><div><div class="set-lbl">' + (s.syncNeedReauth ? 'Сессия Google истекла' : 'Google Диск подключён') + '</div>' +
+               '<div class="set-sub">Синхронизация идёт напрямую через ваш аккаунт Google</div></div>' +
+               '<button class="btn btn-sm ' + (s.syncNeedReauth ? 'btn-gold' : 'btn-ghost') + '" data-set-act="syncGoogle">' + (s.syncNeedReauth ? 'Обновить вход Google' : 'Переподключить') + '</button></div>')
+            : ('<div class="set-row"><div><div class="set-lbl">Войти через Google Диск</div>' +
+               '<div class="set-sub">Бесплатно, без сервера и ключей — ваши данные хранятся только на вашем Google Диске</div></div>' +
+               '<button class="btn btn-sm btn-gold" data-set-act="syncGoogle">Войти через Google</button></div>')) +
           (s.syncEnabled ? actRow('syncNow', 'Синхронизировать сейчас', 'Принудительно сверить все данные с облаком', 'Синхронизировать') : '') +
           (s.syncEnabled ? actRow('syncDisable', 'Отключить синхронизацию', 'Локальные данные в браузере останутся', 'Отключить', true) : '') +
+          actRow('syncConfig', 'Свой сервер (Apps Script)', 'Запасной режим по секретному ключу SYNC_KEY', s.syncMode === 'relay' ? 'Изменить ключ' : 'Настроить') +
         '</div>' +
       '</div></div></div>';
 
@@ -2039,6 +2046,7 @@
         else if (a === 'privacy') callJava('privacy');
         else if (a === 'supporters') openSupporters();
         else if (a === 'donate') openDonate();
+        else if (a === 'syncGoogle') { if (window.lrSync && window.lrSync.googleSignIn) window.lrSync.googleSignIn(); }
         else if (a === 'syncConfig') openSyncModal();
         else if (a === 'syncNow') { if (window.lrSync) window.lrSync.syncNow(true); }
         else if (a === 'syncDisable') { if (window.lrSync) { window.lrSync.disable(); renderSettingsPage(); syncTopButton(window.lrSync.getState()); } }
@@ -2286,8 +2294,8 @@
     }
     refs.btnSync.hidden = false;
     refs.btnSync.classList.toggle('syncing', !!st.busy);
-    refs.btnSync.classList.toggle('sync-err', !st.busy && !!st.lastErr);
-    refs.btnSync.classList.toggle('synced', !st.busy && !st.lastErr && st.lastOk > 0);
+    refs.btnSync.classList.toggle('sync-err', !st.busy && (!!st.lastErr || !!st.needReauth));
+    refs.btnSync.classList.toggle('synced', !st.busy && !st.lastErr && !st.needReauth && st.lastOk > 0);
     refs.btnSync.title = 'Облачная синхронизация · ' + (st.status || '');
   }
 

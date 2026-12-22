@@ -1,16 +1,18 @@
-/* Liber Rosterum — Двусторонняя облачная синхронизация через Google Apps Script + Google Диск.
+/* Liber Rosterum — Двусторонняя облачная синхронизация:
+ * 1) Основной режим — личный Google Диск игрока (drive.appdata, OAuth 2.0 implicit flow, без сервера и секретов).
+ * 2) Запасной режим — свой Google Apps Script по ключу SYNC_KEY.
  * Работает и на ПК, и на мобильной/iPhone веб-версии (НЕ ограничивается LR_IS_DESKTOP).
- * Ключи localStorage проверены по MainActivity.java и Store.java:
- *   - prefs: lr:sync_key, lr:sync_url, lr:sync_rev, lr:sync_dirty, lr:sync_last_ok, lr:sync_last_err, lr:sync_meta,
- *            lr:user_name, lr:book_marks, lr:book_recent
- *   - файлы: lr-files/rosters/<id>.json, lr-files/minis.json, lr-files/minis_shared.json,
- *            lr-files/battle.json, lr-files/battle40k.json
  */
 (function () {
   'use strict';
 
+  var GD_CLIENT_ID = '826412814971-gdomap46fejhvhoa60admmsssmppinek.apps.googleusercontent.com';
+  var GD_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+  var GD_REDIRECT = location.origin + location.pathname.replace(/[^/]*$/, '') + 'oauth.html';
+
   var DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwJUkaj3XXxptKgHadQuzlXQUsZSlhPLnzkTtcYTYFjZbwRWLgHpuKIj34UFW9-ZQ1m/exec';
   var PREF_NS = 'lr:';
+  var K_MODE = PREF_NS + 'sync_mode'; // 'gdrive' | 'relay' | ''
   var K_KEY = PREF_NS + 'sync_key';
   var K_URL = PREF_NS + 'sync_url';
   var K_REV = PREF_NS + 'sync_rev';
@@ -18,6 +20,13 @@
   var K_LAST_OK = PREF_NS + 'sync_last_ok';
   var K_LAST_ERR = PREF_NS + 'sync_last_err';
   var K_META = PREF_NS + 'sync_meta';
+
+  var K_GD_ACCESS = PREF_NS + 'gd_access_token';
+  var K_GD_EXPIRES = PREF_NS + 'gd_expires_at';
+  var K_GD_STATE_ID = PREF_NS + 'gd_state_id';
+  var K_GD_REMOTE_VER = PREF_NS + 'gd_remote_ver';
+  var K_GD_OAUTH_STATE = PREF_NS + 'gd_oauth_state';
+  var K_GD_PENDING = PREF_NS + 'gd_pending_oauth';
 
   var ROSTER_PREFIX = 'lr-files/rosters/';
   var F_MINIS = 'lr-files/minis.json';
@@ -38,9 +47,26 @@
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { } }
 
   function safeKey(k) { return String(k || '').replace(/[^a-zA-Z0-9-]/g, '_'); }
+  function getMode() {
+    var m = lsGet(K_MODE).trim();
+    if (m) return m;
+    if (lsGet(K_KEY).trim()) return 'relay';
+    return '';
+  }
   function getKey() { return lsGet(K_KEY).trim(); }
   function getUrl() { var u = lsGet(K_URL).trim(); return u || DEFAULT_URL; }
-  function enabled() { return !!(getKey() && getUrl()); }
+  function enabled() {
+    var m = getMode();
+    if (m === 'gdrive') return true;
+    if (m === 'relay') return !!(getKey() && getUrl());
+    return false;
+  }
+  function needReauth() {
+    if (getMode() !== 'gdrive') return false;
+    var tok = lsGet(K_GD_ACCESS).trim();
+    var exp = Number(lsGet(K_GD_EXPIRES) || 0);
+    return !tok || Date.now() >= exp;
+  }
 
   function fmtTime(ms) {
     if (!ms) return '';
@@ -51,17 +77,22 @@
 
   function status() {
     if (!enabled()) return 'Выключено';
-    if (running) return 'Синхронизация…';
+    var m = getMode();
+    var p = m === 'gdrive' ? 'Google Диск · ' : 'Свой скрипт · ';
+    if (running) return p + 'синхронизация…';
+    if (needReauth()) return p + 'сессия истекла — обновите вход';
     var err = lsGet(K_LAST_ERR);
     var ok = Number(lsGet(K_LAST_OK) || 0);
-    if (err) return 'Ошибка: ' + err;
-    if (ok > 0) return 'Синхронизировано в ' + fmtTime(ok);
-    return 'Включено — ожидает синхронизации';
+    if (err) return p + 'ошибка: ' + err;
+    if (ok > 0) return p + 'синхронизировано в ' + fmtTime(ok);
+    return p + 'ожидает синхронизации';
   }
 
   function getState(changed, toastMsg) {
     return {
+      mode: getMode(),
       enabled: enabled(),
+      needReauth: needReauth(),
       busy: running,
       status: status(),
       url: lsGet(K_URL),
@@ -79,11 +110,88 @@
   }
 
   function notifyToast(msg) {
-    if (!msg) return;
-    if (window.lrDeskToast) { window.lrDeskToast(msg); return; }
+    if (msg && window.lrDeskToast) window.lrDeskToast(msg);
   }
 
-  // ================================================================ метаданные
+  // ================================================================ OAuth 2.0 (Google)
+  function randomState() {
+    var arr = new Uint8Array(16);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+    else for (var i = 0; i < 16; i++) arr[i] = Math.floor(Math.random() * 256);
+    var out = '';
+    for (var j = 0; j < arr.length; j++) out += ('0' + arr[j].toString(16)).slice(-2);
+    return out;
+  }
+
+  function applyGoogleOAuth(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    if (payload.error) {
+      notifyToast('Вход в Google отменён: ' + payload.error);
+      return false;
+    }
+    var expected = lsGet(K_GD_OAUTH_STATE);
+    if (expected && payload.state && payload.state !== expected) {
+      notifyToast('Несовпадение state авторизации — попробуйте снова');
+      return false;
+    }
+    var tok = String(payload.access_token || '').trim();
+    if (!tok) {
+      notifyToast('Не удалось получить токен Google');
+      return false;
+    }
+    var expIn = Math.max(60, Number(payload.expires_in || 3600) - 60);
+    lsSet(K_MODE, 'gdrive');
+    lsSet(K_GD_ACCESS, tok);
+    lsSet(K_GD_EXPIRES, String(Date.now() + expIn * 1000));
+    lsSet(K_GD_REMOTE_VER, '');
+    lsSet(K_GD_STATE_ID, '');
+    lsSet(K_DIRTY, '1');
+    lsSet(K_LAST_ERR, '');
+    lsDel(K_GD_OAUTH_STATE);
+    emitState(false, '');
+    syncNow(true);
+    return true;
+  }
+
+  function googleSignIn() {
+    var st = randomState();
+    lsSet(K_GD_OAUTH_STATE, st);
+    var url = 'https://accounts.google.com/o/oauth2/v2/auth'
+      + '?client_id=' + encodeURIComponent(GD_CLIENT_ID)
+      + '&redirect_uri=' + encodeURIComponent(GD_REDIRECT)
+      + '&response_type=token'
+      + '&scope=' + encodeURIComponent(GD_SCOPE)
+      + '&include_granted_scopes=true'
+      + '&state=' + encodeURIComponent(st);
+
+    var isTouch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!isTouch && window.LR_IS_DESKTOP) {
+      var pop = window.open(url, 'lr_gd_oauth', 'width=520,height=640,menubar=no,toolbar=no,status=no');
+      if (pop) {
+        pop.focus();
+        return;
+      }
+    }
+    location.href = url;
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin) return;
+    if (e.data && e.data.type === 'lr_google_oauth') applyGoogleOAuth(e.data);
+  });
+
+  // Если вернулись полным редиректом через oauth.html (iPhone/мобилка)
+  (function consumePending() {
+    var raw = lsGet(K_GD_PENDING);
+    if (!raw) return;
+    lsDel(K_GD_PENDING);
+    try {
+      var p = JSON.parse(raw);
+      setTimeout(function () { applyGoogleOAuth(p); }, 1500);
+    } catch (e) { }
+  })();
+
+  // ================================================================ метаданные и хуки
   function loadMeta() {
     var m = null;
     try { var raw = lsGet(K_META); if (raw) m = JSON.parse(raw); } catch (e) { }
@@ -96,19 +204,13 @@
     if (!m.photos) m.photos = {};
     return m;
   }
-  function saveMeta(m) {
-    try { lsSet(K_META, JSON.stringify(m)); } catch (e) { }
-  }
+  function saveMeta(m) { try { lsSet(K_META, JSON.stringify(m)); } catch (e) { } }
+  function parseJson(s) { if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } }
 
-  function parseJson(s) {
-    if (!s) return null;
-    try { return JSON.parse(s); } catch (e) { return null; }
-  }
-
-  // ================================================================ хуки локальных изменений
   function markDirty() {
     lsSet(K_DIRTY, '1');
     if (!enabled()) return;
+    if (getMode() === 'gdrive' && needReauth()) { emitState(false, ''); return; }
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(function () { startSync(false); }, 2500);
   }
@@ -177,24 +279,28 @@
     markDirty();
   }
 
-  // ================================================================ сеть
-  function friendlyErr(err) {
-    if (!err) return 'ошибка сервера';
-    if (err === 'bad key') return 'неверный ключ синхронизации';
-    if (err === 'sync not configured') return 'SYNC_KEY не задан в Google Apps Script';
-    if (err === 'rate limit') return 'слишком много попыток, подождите час';
-    return String(err);
-  }
-
-  function postJson(url, body) {
-    return fetch(url, { method: 'POST', body: JSON.stringify(body) }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.text();
-    }).then(function (txt) {
-      var j = JSON.parse(txt);
-      if (!j || typeof j !== 'object') throw new Error('неверный ответ сервера');
-      return j;
-    });
+  // ================================================================ упаковка / применение
+  function packRosters(meta) {
+    var rostersOut = {};
+    var ks = [];
+    try { for (var i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i)); } catch (e) { }
+    for (var j = 0; j < ks.length; j++) {
+      var k = ks[j];
+      if (!k || k.indexOf(ROSTER_PREFIX) !== 0 || k.slice(-5) !== '.json') continue;
+      var raw = lsGet(k);
+      if (!raw) continue;
+      var rm = parseJson(raw);
+      if (!rm || typeof rm !== 'object') continue;
+      var rid = rm.id ? String(rm.id) : k.substring(ROSTER_PREFIX.length, k.length - 5);
+      var rt = Number(rm.updated || 0) || 1000;
+      rostersOut[rid] = { t: rt, del: false, data: rm };
+    }
+    for (var dr in meta.delRosters) {
+      if (!Object.prototype.hasOwnProperty.call(meta.delRosters, dr) || rostersOut[dr]) continue;
+      var drt = Number(meta.delRosters[dr] || 0);
+      if (drt > 0) rostersOut[dr] = { t: drt, del: true, data: null };
+    }
+    return rostersOut;
   }
 
   function packList(fileKey, tsMap, delMap, fallbackField) {
@@ -205,9 +311,7 @@
         var it = list[i];
         if (!it || !it.id) continue;
         var id = String(it.id);
-        var t = Number(tsMap[id] || 0);
-        if (!t) t = Number(it[fallbackField] || 0);
-        if (!t) t = 1000;
+        var t = Number(tsMap[id] || 0) || Number(it[fallbackField] || 0) || 1000;
         out[id] = { t: t, del: false, data: it };
         tsMap[id] = t;
       }
@@ -220,10 +324,35 @@
     return out;
   }
 
+  function packSingle(fileKey, t, del) {
+    var raw = lsGet(fileKey);
+    if (raw) {
+      var data = parseJson(raw);
+      if (data && typeof data === 'object') return { t: Number(t) || 1000, del: false, data: data };
+    }
+    if (del && Number(t) > 0) return { t: Number(t), del: true, data: null };
+    return null;
+  }
+
+  function packProfile(meta) {
+    var uName = lsGet(PREF_NS + 'user_name');
+    var bMarks = lsGet(PREF_NS + 'book_marks');
+    var bRecent = lsGet(PREF_NS + 'book_recent');
+    var pT = Number(meta.profileT || 0);
+    if (!pT && (uName || bMarks || bRecent)) pT = 1000;
+    return pT > 0 ? { t: pT, user_name: uName, book_marks: bMarks, book_recent: bRecent } : null;
+  }
+
+  function listPhotoKeys() {
+    if (window.lrPhotos && typeof window.lrPhotos.listKeys === 'function') {
+      return window.lrPhotos.listKeys().catch(function () { return []; });
+    }
+    return Promise.resolve([]);
+  }
+
   function applyList(fileKey, remoteObj, localOut, tsMap, delMap) {
     if (!remoteObj || typeof remoteObj !== 'object') return false;
-    var changed = false;
-    var merged = [];
+    var changed = false, merged = [];
     for (var id in remoteObj) {
       if (!Object.prototype.hasOwnProperty.call(remoteObj, id)) continue;
       var rItem = remoteObj[id];
@@ -246,88 +375,347 @@
     return changed;
   }
 
-  function packSingle(fileKey, t, del) {
-    var raw = lsGet(fileKey);
-    if (raw) {
-      var data = parseJson(raw);
-      if (data && typeof data === 'object') return { t: Number(t) || 1000, del: false, data: data };
-    }
-    if (del && Number(t) > 0) return { t: Number(t), del: true, data: null };
-    return null;
-  }
-
   function applySingle(fileKey, remoteObj, meta, tk, dk) {
     if (!remoteObj || typeof remoteObj !== 'object') return false;
     var rt = Number(remoteObj.t || 0);
     if (rt <= Number(meta[tk] || 0)) return false;
-    if (remoteObj.del) {
-      lsDel(fileKey);
-    } else if (remoteObj.data && typeof remoteObj.data === 'object') {
-      lsSet(fileKey, JSON.stringify(remoteObj.data));
-    } else {
-      return false;
-    }
+    if (remoteObj.del) lsDel(fileKey);
+    else if (remoteObj.data && typeof remoteObj.data === 'object') lsSet(fileKey, JSON.stringify(remoteObj.data));
+    else return false;
     meta[tk] = rt;
     meta[dk] = !!remoteObj.del;
     return true;
   }
 
-  function listPhotoKeys() {
-    if (window.lrPhotos && typeof window.lrPhotos.listKeys === 'function') {
-      return window.lrPhotos.listKeys().catch(function () { return []; });
+  function applyState(st, meta, rostersOut, minisOut, sharedOut, photosOut, origKeyBySafe) {
+    var changed = false, sections = {};
+    if (st.rosters && typeof st.rosters === 'object') {
+      for (var rid in st.rosters) {
+        if (!Object.prototype.hasOwnProperty.call(st.rosters, rid)) continue;
+        var sItem = st.rosters[rid];
+        if (!sItem || typeof sItem !== 'object') continue;
+        var stT = Number(sItem.t || 0);
+        var lItem = rostersOut[rid];
+        var lT = lItem ? Number(lItem.t || 0) : 0;
+        var keyName = ROSTER_PREFIX + rid + '.json';
+        if (sItem.del) {
+          if (lsGet(keyName) || !lItem || !lItem.del || stT > lT) {
+            if (lsGet(keyName)) { lsDel(keyName); changed = true; sections.rosters = true; }
+            meta.delRosters[rid] = stT;
+          }
+        } else if (sItem.data && typeof sItem.data === 'object') {
+          if (!lsGet(keyName) || stT > lT) {
+            lsSet(keyName, JSON.stringify(sItem.data));
+            delete meta.delRosters[rid];
+            changed = true;
+            sections.rosters = true;
+          }
+        }
+      }
     }
-    return Promise.resolve([]);
+    if (applyList(F_MINIS, st.minis, minisOut, meta.minisTs, meta.delMinis)) { changed = true; sections.minis = true; }
+    if (applyList(F_SHARED, st.minis_shared, sharedOut, meta.sharedTs, meta.delShared)) { changed = true; sections.minis = true; }
+    if (applySingle(F_BATTLE, st.battle, meta, 'battleT', 'battleDel')) { changed = true; sections.battle = true; }
+    if (applySingle(F_BATTLE40K, st.battle40k, meta, 'battle40kT', 'battle40kDel')) { changed = true; sections.battle = true; }
+    if (st.profile && typeof st.profile === 'object') {
+      var spT = Number(st.profile.t || 0);
+      if (spT > Number(meta.profileT || 0)) {
+        lsSet(PREF_NS + 'user_name', String(st.profile.user_name || ''));
+        lsSet(PREF_NS + 'book_marks', String(st.profile.book_marks || ''));
+        lsSet(PREF_NS + 'book_recent', String(st.profile.book_recent || ''));
+        meta.profileT = spT;
+        changed = true;
+        sections.profile = true;
+      }
+    }
+    if (st.photos && typeof st.photos === 'object') {
+      for (var spk in st.photos) {
+        if (!Object.prototype.hasOwnProperty.call(st.photos, spk)) continue;
+        var sp = st.photos[spk];
+        if (!sp || !sp.del) continue;
+        var spPt = Number(sp.t || 0);
+        var lp = photosOut[spk];
+        var lpT = lp ? Number(lp.t || 0) : 0;
+        if (spPt > lpT) {
+          var origK = origKeyBySafe[spk] || spk;
+          if (window.lrPhotos && window.lrPhotos.removeSilent) window.lrPhotos.removeSilent(origK);
+          meta.photos[spk] = { t: spPt, del: true };
+          changed = true;
+          sections.photos = true;
+        }
+      }
+    }
+    return { changed: changed, sections: sections };
   }
 
-  function doSyncOnce() {
-    var syncKey = getKey();
-    var syncUrl = getUrl();
+  function mergeSectionInto(dst, src) {
+    var changed = false;
+    for (var id in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, id)) continue;
+      var inc = src[id];
+      var it = Number(inc.t || 0);
+      var cur = dst[id];
+      if (!cur || it > Number(cur.t || 0)) {
+        dst[id] = { t: it, del: !!inc.del, data: inc.del ? null : inc.data };
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  // ================================================================ 1) Google Drive API (appDataFolder)
+  function gdHeaders(token, extra) {
+    var h = { Authorization: 'Bearer ' + token };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+
+  function gdCheck(r) {
+    if (r.status === 401) {
+      lsSet(K_GD_EXPIRES, '0');
+      throw new Error('Сессия Google истекла — обновите вход');
+    }
+    if (!r.ok && r.status !== 404) throw new Error('Google Drive HTTP ' + r.status);
+    return r;
+  }
+
+  function gdFindState(token) {
+    var q = encodeURIComponent("name='state.json' and trashed=false");
+    return fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + q + '&fields=files(id,modifiedTime,version)&pageSize=5', {
+      headers: gdHeaders(token)
+    }).then(gdCheck).then(function (r) { return r.json(); }).then(function (j) {
+      return (j && j.files && j.files.length) ? j.files[0] : null;
+    });
+  }
+
+  function gdMultipart(token, metaObj, mediaBlob, url) {
+    var bnd = 'lr_bnd_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+    var head = '--' + bnd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'
+      + JSON.stringify(metaObj)
+      + '\r\n--' + bnd + '\r\nContent-Type: ' + (mediaBlob.type || 'application/octet-stream') + '\r\n\r\n';
+    var tail = '\r\n--' + bnd + '--\r\n';
+    var body = new Blob([head, mediaBlob, tail], { type: 'multipart/related; boundary=' + bnd });
+    return fetch(url, {
+      method: 'POST',
+      headers: gdHeaders(token, { 'Content-Type': 'multipart/related; boundary=' + bnd }),
+      body: body
+    }).then(gdCheck).then(function (r) { return r.json(); });
+  }
+
+  function gdSaveState(token, stateId, stObj) {
+    var blob = new Blob([JSON.stringify(stObj)], { type: 'application/json' });
+    if (stateId) {
+      return fetch('https://www.googleapis.com/upload/drive/v3/files/' + stateId + '?uploadType=media&fields=id,modifiedTime,version', {
+        method: 'PATCH',
+        headers: gdHeaders(token, { 'Content-Type': 'application/json; charset=UTF-8' }),
+        body: blob
+      }).then(gdCheck).then(function (r) { return r.json(); });
+    }
+    return gdMultipart(token, { name: 'state.json', parents: ['appDataFolder'] }, blob,
+      'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime,version');
+  }
+
+  function gdUploadPhoto(token, existingId, name, blob) {
+    if (existingId) {
+      return fetch('https://www.googleapis.com/upload/drive/v3/files/' + existingId + '?uploadType=media&fields=id', {
+        method: 'PATCH',
+        headers: gdHeaders(token, { 'Content-Type': 'image/jpeg' }),
+        body: blob
+      }).then(function (r) {
+        if (r.status === 401) gdCheck(r);
+        if (r.ok) return r.json().then(function (j) { return j.id; });
+        return gdMultipart(token, { name: name, parents: ['appDataFolder'] }, blob,
+          'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id').then(function (j) { return j.id; });
+      });
+    }
+    return gdMultipart(token, { name: name, parents: ['appDataFolder'] }, blob,
+      'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id').then(function (j) { return j.id; });
+  }
+
+  function doSyncGoogleDrive() {
+    var token = lsGet(K_GD_ACCESS).trim();
+    var exp = Number(lsGet(K_GD_EXPIRES) || 0);
+    if (!token || Date.now() >= exp) {
+      return Promise.reject(new Error('Сессия Google истекла — обновите вход'));
+    }
+    var dirty = lsGet(K_DIRTY) !== '0';
+    var cachedVer = lsGet(K_GD_REMOTE_VER);
+
+    return gdFindState(token).then(function (stateMeta) {
+      var stateId = stateMeta ? stateMeta.id : '';
+      var remoteVer = stateMeta ? (String(stateMeta.modifiedTime || '') + ':' + String(stateMeta.version || '')) : '';
+      if (!dirty && stateId && remoteVer && remoteVer === cachedVer) {
+        lsSet(K_GD_STATE_ID, stateId);
+        lsSet(K_LAST_OK, String(Date.now()));
+        lsSet(K_LAST_ERR, '');
+        return { changed: false, sections: {} };
+      }
+
+      var loadSt = stateId
+        ? fetch('https://www.googleapis.com/drive/v3/files/' + stateId + '?alt=media', { headers: gdHeaders(token) })
+            .then(gdCheck).then(function (r) { return r.status === 404 ? null : r.json(); }).catch(function () { return null; })
+        : Promise.resolve(null);
+
+      return Promise.all([loadSt, listPhotoKeys()]).then(function (pair) {
+        var st = (pair[0] && typeof pair[0] === 'object') ? pair[0] : { v: 1, rev: 0, updatedAt: 0, rosters: {}, minis: {}, minis_shared: {}, battle: null, battle40k: null, profile: null, photos: {} };
+        if (!st.rosters) st.rosters = {};
+        if (!st.minis) st.minis = {};
+        if (!st.minis_shared) st.minis_shared = {};
+        if (!st.photos) st.photos = {};
+
+        var meta = loadMeta();
+        var rostersOut = packRosters(meta);
+        var minisOut = packList(F_MINIS, meta.minisTs, meta.delMinis, 'added');
+        var sharedOut = packList(F_SHARED, meta.sharedTs, meta.delShared, 'imported');
+        var battleOut = packSingle(F_BATTLE, meta.battleT, meta.battleDel);
+        var battle40kOut = packSingle(F_BATTLE40K, meta.battle40kT, meta.battle40kDel);
+        var profOut = packProfile(meta);
+
+        var photosOut = {}, origKeyBySafe = {};
+        var pkeys = pair[1] || [];
+        for (var pi = 0; pi < pkeys.length; pi++) {
+          var rawPk = pkeys[pi], sk = safeKey(rawPk);
+          origKeyBySafe[sk] = rawPk;
+          var pm = meta.photos[sk];
+          if (pm && pm.del) continue;
+          var pt = (pm && Number(pm.t)) ? Number(pm.t) : 1000;
+          photosOut[sk] = { t: pt, del: false, hasBlob: true };
+          meta.photos[sk] = { t: pt, del: false };
+        }
+        for (var dk in meta.photos) {
+          if (Object.prototype.hasOwnProperty.call(meta.photos, dk) && !photosOut[dk] && meta.photos[dk] && meta.photos[dk].del) {
+            photosOut[dk] = { t: Number(meta.photos[dk].t || 0), del: true, hasBlob: false };
+          }
+        }
+
+        var remoteChanged = !stateId;
+        if (mergeSectionInto(st.rosters, rostersOut)) remoteChanged = true;
+        if (mergeSectionInto(st.minis, minisOut)) remoteChanged = true;
+        if (mergeSectionInto(st.minis_shared, sharedOut)) remoteChanged = true;
+        if (battleOut && Number(battleOut.t) > (st.battle ? Number(st.battle.t || 0) : 0)) { st.battle = battleOut; remoteChanged = true; }
+        if (battle40kOut && Number(battle40kOut.t) > (st.battle40k ? Number(st.battle40k.t || 0) : 0)) { st.battle40k = battle40kOut; remoteChanged = true; }
+        if (profOut && (Number(profOut.t) > (st.profile ? Number(st.profile.t || 0) : 0) || (!st.profile && profOut.user_name))) {
+          st.profile = profOut;
+          remoteChanged = true;
+        }
+
+        var photoChain = Promise.resolve();
+        Object.keys(photosOut).forEach(function (pk) {
+          var inc = photosOut[pk], cur = st.photos[pk];
+          var incT = Number(inc.t || 0), curT = cur ? Number(cur.t || 0) : 0;
+          if (inc.del) {
+            if (!cur || incT > curT) {
+              photoChain = photoChain.then(function () {
+                if (cur && cur.fileId) {
+                  return fetch('https://www.googleapis.com/drive/v3/files/' + cur.fileId, { method: 'DELETE', headers: gdHeaders(token) }).catch(function () { });
+                }
+              }).then(function () {
+                st.photos[pk] = { t: incT, del: true };
+                remoteChanged = true;
+              });
+            }
+          } else if (inc.hasBlob && (!cur || cur.del || !cur.fileId || incT > curT)) {
+            photoChain = photoChain.then(function () {
+              if (!window.lrPhotos || !window.lrPhotos.getBlob) return;
+              var origK = origKeyBySafe[pk] || pk;
+              return window.lrPhotos.getBlob(origK, PHOTO_MAX).then(function (blob) {
+                if (!blob) return;
+                return gdUploadPhoto(token, cur && cur.fileId, 'ph_' + pk + '.jpg', blob).then(function (fid) {
+                  if (fid) {
+                    st.photos[pk] = { t: incT, del: false, fileId: fid };
+                    remoteChanged = true;
+                  }
+                });
+              }).catch(function () { });
+            });
+          }
+        });
+
+        return photoChain.then(function () {
+          if (!remoteChanged) return { id: stateId, ver: remoteVer };
+          st.rev = Number(st.rev || 0) + 1;
+          st.updatedAt = Date.now();
+          return gdSaveState(token, stateId, st).then(function (saved) {
+            return {
+              id: (saved && saved.id) || stateId,
+              ver: saved ? (String(saved.modifiedTime || '') + ':' + String(saved.version || '')) : remoteVer
+            };
+          });
+        }).then(function (savedInfo) {
+          applying = true;
+          var res;
+          try { res = applyState(st, meta, rostersOut, minisOut, sharedOut, photosOut, origKeyBySafe); }
+          finally { applying = false; }
+
+          var downChain = Promise.resolve();
+          Object.keys(st.photos).forEach(function (pk) {
+            var sp = st.photos[pk];
+            if (!sp || sp.del || !sp.fileId) return;
+            var lp = photosOut[pk];
+            if (lp && lp.hasBlob && Number(sp.t || 0) <= Number(lp.t || 0)) return;
+            downChain = downChain.then(function () {
+              if (!window.lrPhotos || !window.lrPhotos.saveBlobSilent) return;
+              return fetch('https://www.googleapis.com/drive/v3/files/' + sp.fileId + '?alt=media', { headers: gdHeaders(token) })
+                .then(gdCheck).then(function (r) { return r.blob(); })
+                .then(function (blob) { return window.lrPhotos.saveBlobSilent(pk, blob); })
+                .then(function () {
+                  meta.photos[pk] = { t: Number(sp.t || 0), del: false };
+                  res.changed = true;
+                  res.sections.photos = true;
+                }).catch(function () { });
+            });
+          });
+
+          return downChain.then(function () {
+            saveMeta(meta);
+            lsSet(K_GD_STATE_ID, savedInfo.id || '');
+            lsSet(K_GD_REMOTE_VER, savedInfo.ver || '');
+            lsSet(K_LAST_OK, String(Date.now()));
+            lsSet(K_LAST_ERR, '');
+            lsSet(K_DIRTY, '0');
+            return res;
+          });
+        });
+      });
+    });
+  }
+
+  // ================================================================ 2) Запасной режим: свой скрипт Apps Script
+  function friendlyErr(err) {
+    if (!err) return 'ошибка сервера';
+    if (err === 'bad key') return 'неверный ключ синхронизации';
+    if (err === 'sync not configured') return 'SYNC_KEY не задан в Google Apps Script';
+    if (err === 'rate limit') return 'слишком много попыток, подождите час';
+    return String(err);
+  }
+
+  function postJson(url, body) {
+    return fetch(url, { method: 'POST', body: JSON.stringify(body) }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function (txt) {
+      var j = JSON.parse(txt);
+      if (!j || typeof j !== 'object') throw new Error('неверный ответ сервера');
+      return j;
+    });
+  }
+
+  function doSyncRelayOnce() {
+    var syncKey = getKey(), syncUrl = getUrl();
     var clientRev = Number(lsGet(K_REV) || 0);
     var dirty = lsGet(K_DIRTY) !== '0';
     var meta = loadMeta();
-
-    // 1) Ростеры (обе системы)
-    var rostersOut = {};
-    var ks = [];
-    try { for (var i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i)); } catch (e) { }
-    for (var j = 0; j < ks.length; j++) {
-      var k = ks[j];
-      if (!k || k.indexOf(ROSTER_PREFIX) !== 0 || k.slice(-5) !== '.json') continue;
-      var raw = lsGet(k);
-      if (!raw) continue;
-      var rm = parseJson(raw);
-      if (!rm || typeof rm !== 'object') continue;
-      var rid = rm.id ? String(rm.id) : k.substring(ROSTER_PREFIX.length, k.length - 5);
-      var rt = Number(rm.updated || 0);
-      if (!rt) rt = 1000;
-      rostersOut[rid] = { t: rt, del: false, data: rm };
-    }
-    for (var dr in meta.delRosters) {
-      if (!Object.prototype.hasOwnProperty.call(meta.delRosters, dr) || rostersOut[dr]) continue;
-      var drt = Number(meta.delRosters[dr] || 0);
-      if (drt > 0) rostersOut[dr] = { t: drt, del: true, data: null };
-    }
-
-    // 2) Коллекция, добавленные, битвы, профиль
+    var rostersOut = packRosters(meta);
     var minisOut = packList(F_MINIS, meta.minisTs, meta.delMinis, 'added');
     var sharedOut = packList(F_SHARED, meta.sharedTs, meta.delShared, 'imported');
     var battleOut = packSingle(F_BATTLE, meta.battleT, meta.battleDel);
     var battle40kOut = packSingle(F_BATTLE40K, meta.battle40kT, meta.battle40kDel);
-
-    var uName = lsGet(PREF_NS + 'user_name');
-    var bMarks = lsGet(PREF_NS + 'book_marks');
-    var bRecent = lsGet(PREF_NS + 'book_recent');
-    var pT = Number(meta.profileT || 0);
-    if (!pT && (uName || bMarks || bRecent)) pT = 1000;
-    var profOut = pT > 0 ? { t: pT, user_name: uName, book_marks: bMarks, book_recent: bRecent } : null;
-
-    var photosOut = {};
-    var origKeyBySafe = {};
+    var profOut = packProfile(meta);
+    var photosOut = {}, origKeyBySafe = {};
 
     return listPhotoKeys().then(function (pkeys) {
       for (var pi = 0; pi < pkeys.length; pi++) {
-        var rawPk = pkeys[pi];
-        var sk = safeKey(rawPk);
+        var rawPk = pkeys[pi], sk = safeKey(rawPk);
         origKeyBySafe[sk] = rawPk;
         var pm = meta.photos[sk];
         if (pm && pm.del) continue;
@@ -336,26 +724,15 @@
         meta.photos[sk] = { t: pt, del: false };
       }
       for (var dk in meta.photos) {
-        if (!Object.prototype.hasOwnProperty.call(meta.photos, dk) || photosOut[dk]) continue;
-        if (meta.photos[dk] && meta.photos[dk].del) {
+        if (Object.prototype.hasOwnProperty.call(meta.photos, dk) && !photosOut[dk] && meta.photos[dk] && meta.photos[dk].del) {
           photosOut[dk] = { t: Number(meta.photos[dk].t || 0), del: true, hasBlob: false };
         }
       }
-
-      var payload = {
-        kind: 'sync_merge',
-        key: syncKey,
-        clientRev: clientRev,
-        dirty: dirty,
-        rosters: rostersOut,
-        minis: minisOut,
-        minis_shared: sharedOut,
-        battle: battleOut,
-        battle40k: battle40kOut,
-        profile: profOut,
-        photos: photosOut
-      };
-      return postJson(syncUrl, payload);
+      return postJson(syncUrl, {
+        kind: 'sync_merge', key: syncKey, clientRev: clientRev, dirty: dirty,
+        rosters: rostersOut, minis: minisOut, minis_shared: sharedOut,
+        battle: battleOut, battle40k: battle40kOut, profile: profOut, photos: photosOut
+      });
     }).then(function (resp) {
       if (!resp.ok) throw new Error(friendlyErr(resp.error));
       var newRev = Number(resp.rev || clientRev);
@@ -367,87 +744,14 @@
         lsSet(K_DIRTY, '0');
         return { changed: false, sections: {} };
       }
-
       var st = (resp.state && typeof resp.state === 'object') ? resp.state : {};
-      var changed = false;
-      var sections = {};
       applying = true;
-
-      try {
-        // Ростеры
-        if (st.rosters && typeof st.rosters === 'object') {
-          for (var rid in st.rosters) {
-            if (!Object.prototype.hasOwnProperty.call(st.rosters, rid)) continue;
-            var sItem = st.rosters[rid];
-            if (!sItem || typeof sItem !== 'object') continue;
-            var stT = Number(sItem.t || 0);
-            var lItem = rostersOut[rid];
-            var lT = lItem ? Number(lItem.t || 0) : 0;
-            var keyName = ROSTER_PREFIX + rid + '.json';
-            if (sItem.del) {
-              if (lsGet(keyName) || !lItem || !lItem.del || stT > lT) {
-                if (lsGet(keyName)) { lsDel(keyName); changed = true; sections.rosters = true; }
-                meta.delRosters[rid] = stT;
-              }
-            } else if (sItem.data && typeof sItem.data === 'object') {
-              if (!lsGet(keyName) || stT > lT) {
-                lsSet(keyName, JSON.stringify(sItem.data));
-                delete meta.delRosters[rid];
-                changed = true;
-                sections.rosters = true;
-              }
-            }
-          }
-        }
-
-        // Коллекция
-        if (applyList(F_MINIS, st.minis, minisOut, meta.minisTs, meta.delMinis)) { changed = true; sections.minis = true; }
-        if (applyList(F_SHARED, st.minis_shared, sharedOut, meta.sharedTs, meta.delShared)) { changed = true; sections.minis = true; }
-
-        // Битвы
-        if (applySingle(F_BATTLE, st.battle, meta, 'battleT', 'battleDel')) { changed = true; sections.battle = true; }
-        if (applySingle(F_BATTLE40K, st.battle40k, meta, 'battle40kT', 'battle40kDel')) { changed = true; sections.battle = true; }
-
-        // Профиль и закладки
-        if (st.profile && typeof st.profile === 'object') {
-          var spT = Number(st.profile.t || 0);
-          if (spT > Number(meta.profileT || 0)) {
-            lsSet(PREF_NS + 'user_name', String(st.profile.user_name || ''));
-            lsSet(PREF_NS + 'book_marks', String(st.profile.book_marks || ''));
-            lsSet(PREF_NS + 'book_recent', String(st.profile.book_recent || ''));
-            meta.profileT = spT;
-            changed = true;
-            sections.profile = true;
-          }
-        }
-
-        // Удалённые фото
-        if (st.photos && typeof st.photos === 'object') {
-          for (var spk in st.photos) {
-            if (!Object.prototype.hasOwnProperty.call(st.photos, spk)) continue;
-            var sp = st.photos[spk];
-            if (!sp || !sp.del) continue;
-            var spPt = Number(sp.t || 0);
-            var lp = photosOut[spk];
-            var lpT = lp ? Number(lp.t || 0) : 0;
-            if (spPt > lpT) {
-              var origK = origKeyBySafe[spk] || spk;
-              if (window.lrPhotos && window.lrPhotos.removeSilent) window.lrPhotos.removeSilent(origK);
-              meta.photos[spk] = { t: spPt, del: true };
-              changed = true;
-              sections.photos = true;
-            }
-          }
-        }
-      } finally {
-        applying = false;
-      }
+      var res;
+      try { res = applyState(st, meta, rostersOut, minisOut, sharedOut, photosOut, origKeyBySafe); }
+      finally { applying = false; }
 
       var chain = Promise.resolve();
-
-      // Выгрузить фото
-      var upList = Array.isArray(resp.needUploadPhotos) ? resp.needUploadPhotos : [];
-      upList.forEach(function (spk) {
+      (Array.isArray(resp.needUploadPhotos) ? resp.needUploadPhotos : []).forEach(function (spk) {
         chain = chain.then(function () {
           if (!window.lrPhotos || !window.lrPhotos.getB64) return;
           var origK = origKeyBySafe[spk] || spk;
@@ -460,10 +764,7 @@
           }).catch(function () { });
         });
       });
-
-      // Скачать фото
-      var downList = Array.isArray(resp.needDownloadPhotos) ? resp.needDownloadPhotos : [];
-      downList.forEach(function (spk) {
+      (Array.isArray(resp.needDownloadPhotos) ? resp.needDownloadPhotos : []).forEach(function (spk) {
         chain = chain.then(function () {
           if (!window.lrPhotos || !window.lrPhotos.saveB64Silent) return;
           return postJson(syncUrl, { kind: 'sync_photo_get', key: syncKey, photoKey: spk }).then(function (gr) {
@@ -471,42 +772,45 @@
             return window.lrPhotos.saveB64Silent(spk, gr.b64).then(function () {
               var remotePt = (st.photos && st.photos[spk]) ? Number(st.photos[spk].t || 0) : Date.now();
               meta.photos[spk] = { t: remotePt, del: false };
-              changed = true;
-              sections.photos = true;
+              res.changed = true;
+              res.sections.photos = true;
             });
           }).catch(function () { });
         });
       });
-
       return chain.then(function () {
         saveMeta(meta);
         lsSet(K_REV, String(newRev));
         lsSet(K_LAST_OK, String(Date.now()));
         lsSet(K_LAST_ERR, '');
         lsSet(K_DIRTY, '0');
-        return { changed: changed, sections: sections };
+        return res;
       });
     });
   }
 
+  // ================================================================ запуск и управление
   function startSync(showToast) {
     if (!enabled()) {
-      if (showToast) notifyToast('Сначала задайте ключ синхронизации');
+      if (showToast) notifyToast('Сначала войдите через Google Диск');
+      return;
+    }
+    if (getMode() === 'gdrive' && needReauth()) {
+      lsSet(K_LAST_ERR, 'Сессия Google истекла — обновите вход');
+      emitState(false, '');
+      if (showToast) googleSignIn();
       return;
     }
     if (running) { pendingAgain = true; return; }
     running = true;
     emitState(false, '');
 
-    var changedAny = false;
-    var mergedSections = {};
-    var errMsg = '';
-    var passes = 0;
-
+    var changedAny = false, mergedSections = {}, errMsg = '', passes = 0;
     function runPass() {
       pendingAgain = false;
       passes++;
-      return doSyncOnce().then(function (res) {
+      var p = getMode() === 'gdrive' ? doSyncGoogleDrive() : doSyncRelayOnce();
+      return p.then(function (res) {
         if (res && res.changed) {
           changedAny = true;
           for (var s in res.sections) if (res.sections[s]) mergedSections[s] = true;
@@ -521,9 +825,7 @@
     }).then(function () {
       running = false;
       if (changedAny) {
-        try {
-          if (window.lrSyncApplied) window.lrSyncApplied(JSON.stringify(mergedSections));
-        } catch (e) { }
+        try { if (window.lrSyncApplied) window.lrSyncApplied(JSON.stringify(mergedSections)); } catch (e) { }
       }
       var msg = showToast ? (errMsg ? ('Синхронизация: ' + errMsg) : (changedAny ? 'Синхронизировано (данные обновлены) ✓' : 'Синхронизировано ✓')) : '';
       if (msg) notifyToast(msg);
@@ -533,6 +835,7 @@
 
   function syncAuto() {
     if (!enabled()) return;
+    if (getMode() === 'gdrive' && needReauth()) return;
     var now = Date.now();
     if (now - lastAutoAt < 15000) return;
     lastAutoAt = now;
@@ -548,6 +851,7 @@
     key = String(key || '').trim();
     url = String(url || '').trim();
     if (!key) { notifyToast('Введите ключ синхронизации'); return false; }
+    lsSet(K_MODE, 'relay');
     lsSet(K_KEY, key);
     lsSet(K_URL, url);
     lsSet(K_REV, '0');
@@ -559,7 +863,10 @@
   }
 
   function disable() {
+    lsDel(K_MODE);
     lsDel(K_KEY);
+    lsDel(K_GD_ACCESS);
+    lsDel(K_GD_EXPIRES);
     lsSet(K_LAST_ERR, '');
     clearTimeout(debounceTimer);
     emitState(false, '');
@@ -583,6 +890,9 @@
 
   window.lrSync = {
     DEFAULT_URL: DEFAULT_URL,
+    mode: getMode,
+    needReauth: needReauth,
+    googleSignIn: googleSignIn,
     enabled: enabled,
     status: status,
     getState: function () { return getState(false, ''); },
