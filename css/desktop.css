@@ -1409,6 +1409,27 @@ html.desk .sum-bar-hd { display: flex; justify-content: space-between; font-size
 html.desk .sum-bar-track { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, .35); overflow: hidden; }
 html.desk .sum-bar-track i { display: block; height: 100%; border-radius: 3px; background: var(--sys); }
 
+html.desk .sheet40-scroll { overflow-x: auto; }
+html.desk .sheet40-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+html.desk .sheet40-table th, html.desk .sheet40-table td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: center; }
+html.desk .sheet40-table thead th { background: var(--panel-3); color: var(--gold-2); }
+html.desk .sheet40-table th:first-child { width: 40%; text-align: left; }
+html.desk .sheet40-table tbody td { white-space: nowrap; }
+html.desk .sheet40-table th span { display: block; margin-top: 2px; color: var(--text-dim); font-weight: 400; }
+html.desk .sheet40-entry { padding: 6px 0; }
+html.desk .sheet40-entry + .sheet40-entry { border-top: 1px solid var(--line); }
+html.desk .sheet40-entry summary, html.desk .cheat40-unit > summary { cursor: pointer; }
+html.desk .sheet40-entry summary { color: var(--gold-2); }
+html.desk .sheet40-text { margin: 4px 0 0; white-space: pre-wrap; }
+html.desk .sheet40-keywords { font-size: 12px; color: var(--text-dim); }
+
+html.desk .cheat40 { max-width: 900px; }
+html.desk .cheat40 label { display: block; margin-bottom: 6px; font-weight: 600; }
+html.desk #cheat40Search { width: 100%; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--panel-solid); }
+html.desk .cheat40-force h2 { margin: 18px 0 8px; color: var(--gold-2); font-size: 15px; }
+html.desk .cheat40-unit { margin-bottom: 6px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+html.desk .cheat40-unit[open] > summary { margin-bottom: 10px; }
+
 /* ================================================================ печать */
 @media print {
   html.desk, html.desk body { position: static !important; overflow: visible !important; height: auto !important; background: #fff !important; color: #111 !important; }
@@ -1424,4 +1445,8 @@ html.desk .sum-bar-track i { display: block; height: 100%; border-radius: 3px; b
   html.desk .ps-unit, html.desk .ps-rule-item, html.desk .ds-card { background: #fff !important; border-color: #ccc !important; box-shadow: none !important; }
   html.desk .stat-tbl th { background: #f4f4f4 !important; color: #333 !important; }
   html.desk .stat-tbl td { color: #111 !important; }
+  html.desk .sheet40-scroll { overflow: visible; }
+  html.desk .sheet40-table th, html.desk .sheet40-table td { border-color: #ccc; }
+  html.desk .sheet40-table thead th { background: #f4f4f4; }
+  html.desk .print-sheet .insp-sec-hd, html.desk .sheet40-table thead th, html.desk .sheet40-table th span, html.desk .sheet40-keywords { color: #333; }
 }

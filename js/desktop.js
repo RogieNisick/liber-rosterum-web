@@ -118,7 +118,7 @@
   var newState = { name: '', limit: '3000', q: '', factions: [] };
   var ed = {
     roster: null,
-    tab: 'edit', // edit | org | print
+    tab: 'edit', // edit | org | cheat | print
     stageMode: 'unit', // unit | catalog | summary
     unitNarrowTab: 'sheet', // build | sheet (для экранов < 1180px)
     activeForceId: null,
@@ -687,6 +687,7 @@
           '<div class="ed-tabs" role="tablist">' +
             '<button class="ed-tab' + (ed.tab === 'edit' ? ' active' : '') + '" data-ed-tab="edit">Редактор</button>' +
             '<button class="ed-tab' + (ed.tab === 'org' ? ' active' : '') + '" data-ed-tab="org">Схема (OrgChart)</button>' +
+            (r.is40k ? '<button class="ed-tab' + (ed.tab === 'cheat' ? ' active' : '') + '" data-ed-tab="cheat">Шпаргалка</button>' : '') +
             '<button class="ed-tab' + (ed.tab === 'print' ? ' active' : '') + '" data-ed-tab="print">Лист и печать</button>' +
           '</div>' +
           '<div class="ed-bar-right">' +
@@ -804,6 +805,7 @@
     var host = $('#edBodyHost', deskApp);
     if (!host) return;
     if (ed.tab === 'org') { renderOrgChart(host); return; }
+    if (ed.tab === 'cheat') { renderCheat40(host); return; }
     if (ed.tab === 'print') { renderPrintView(host); return; }
 
     host.innerHTML =
@@ -1317,7 +1319,9 @@
       : '';
 
     var profilesHtml = '';
-    if (u.profiles && u.profiles.length) {
+    if (u.sheet40) {
+      profilesHtml = renderSheet40(u.sheet40, false);
+    } else if (u.profiles && u.profiles.length) {
       profilesHtml = u.profiles.map(function (sec) {
         return '<div class="insp-sec"><div class="insp-sec-hd"><span>' + esc(sec.type) + '</span></div>' +
           renderProfileSection(sec) + '</div>';
@@ -1325,9 +1329,10 @@
     }
 
     var rulesHtml = '';
-    if (u.rules && u.rules.length) {
-      rulesHtml = '<div class="insp-sec"><div class="insp-sec-hd"><span>Спецправила (' + u.rules.length + ')</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;letter-spacing:0">клик — текст, перевод и книга</span></div>' +
-        '<div class="rule-chips">' + u.rules.map(function (rl) {
+    var unitRules = u.sheet40 ? u.sheet40.rules : u.rules;
+    if (unitRules && unitRules.length) {
+      rulesHtml = '<div class="insp-sec"><div class="insp-sec-hd"><span>Спецправила (' + unitRules.length + ')</span><span style="font-size:10.5px;color:var(--muted);text-transform:none;letter-spacing:0">клик — текст, перевод и книга</span></div>' +
+        '<div class="rule-chips">' + unitRules.map(function (rl) {
           var active = ed.openRule && ed.openRule.name === rl.name ? ' active' : '';
           return '<button class="rule-chip' + active + '" data-rule-name="' + esc(rl.name) + '">' + esc(rl.name) + '</button>';
         }).join('') + '</div></div>';
@@ -1898,15 +1903,131 @@
     };
   }
 
+  var sheet40Profiles = [
+    { type: 'Unit', title: 'Характеристики', cols: ['M', 'T', 'Sv', 'W', 'LD', 'OC', 'InSv'] },
+    { type: 'Ranged Weapons', title: 'Стрельба', cols: ['Range', 'A', 'BS', 'S', 'AP', 'D'] },
+    { type: 'Melee Weapons', title: 'Ближний бой', cols: ['Range', 'A', 'WS', 'S', 'AP', 'D'] }
+  ];
+
+  function plainSheet40(text) {
+    return (text || '').replace(/\*\*|__/g, '').replace(/\n- /g, '\n• ');
+  }
+
+  function sheet40Section(title, contents) {
+    return '<section class="insp-sec"><div class="insp-sec-hd"><span>' + esc(title) + '</span></div>' + contents + '</section>';
+  }
+
+  function renderSheet40(sheet, expanded) {
+    var html = sheet40Profiles.map(function (section) {
+      var rows = sheet.rows.filter(function (row) { return row.type === section.type; });
+      if (!rows.length) return '';
+      var head = '<th scope="col">Название</th>' + section.cols.map(function (key) {
+        return '<th scope="col">' + esc(key) + '</th>';
+      }).join('');
+      var body = rows.map(function (row) {
+        var fields = row.fields;
+        var base = fields.Base && fields.Base !== '-' ? '<span>' + esc(fields.Base) + '</span>' : '';
+        var keywords = fields.Keywords && fields.Keywords !== '-' ? '<span>' + esc(fields.Keywords) + '</span>' : '';
+        return '<tr><th scope="row">' + (row.count > 1 ? row.count + '× ' : '') + esc(row.name) + base + keywords + '</th>' +
+          section.cols.map(function (key) { return '<td>' + esc(fields[key] || '–') + '</td>'; }).join('') + '</tr>';
+      }).join('');
+      return sheet40Section(section.title, '<div class="sheet40-scroll"><table class="sheet40-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>');
+    }).join('');
+
+    var abilities = sheet.rows.filter(function (row) {
+      return !sheet40Profiles.some(function (section) { return row.type === section.type; });
+    });
+    if (abilities.length) {
+      html += sheet40Section('Способности и снаряжение', abilities.map(function (row) {
+        var title = (row.type === 'Transport' ? 'Транспорт · ' : '') + (row.name || row.type);
+        var text = Object.keys(row.fields).filter(function (key) { return row.fields[key]; }).map(function (key) {
+          return (key.indexOf('Description') === 0 ? '' : key + ' · ') + row.fields[key];
+        }).join('\n');
+        var body = '<p class="sheet40-text">' + esc(plainSheet40(text) || 'В каталоге нет описания.') + '</p>';
+        return expanded ? '<div class="sheet40-entry"><b>' + esc(title) + '</b>' + body + '</div>' :
+          '<details class="sheet40-entry"><summary>' + esc(title) + '</summary>' + body + '</details>';
+      }).join(''));
+    }
+    if (sheet.keywords.length) {
+      html += sheet40Section('Ключевые слова', '<div class="sheet40-keywords">' + esc(sheet.keywords.join(' · ')) + '</div>');
+    }
+    return html;
+  }
+
+  function renderCheat40(host) {
+    var p = armySheet(host);
+    if (!p) return;
+    var forces = (p.forces || []).map(function (force) {
+      var units = (force.units || []).filter(function (unit) {
+        return unit.sheet40 && (unit.sheet40.rows.length || unit.sheet40.rules.length);
+      });
+      if (!units.length) return '';
+      return '<section class="cheat40-force"><h2>' + esc(force.name) + (force.faction ? ' · ' + esc(force.faction) : '') + '</h2>' +
+        units.map(function (unit) {
+          var sheet = unit.sheet40;
+          var rules = sheet.rules.length ? sheet40Section('Правила', sheet.rules.map(function (rule) {
+            return '<div class="sheet40-entry"><b>' + esc(rule.name) + '</b><p class="sheet40-text">' +
+              esc(plainSheet40(rule.desc) || 'В каталоге нет описания.') + '</p></div>';
+          }).join('')) : '';
+          var content = renderSheet40(sheet, true) + rules;
+          return '<details class="cheat40-unit"><summary><b>' + esc(unit.name) + '</b> · ' + esc(unit.pts) + ' оч.</summary>' + content + '</details>';
+        }).join('') + '</section>';
+    }).join('');
+
+    host.innerHTML = '<div class="scroll-page"><div class="page-inner cheat40">' +
+      '<label for="cheat40Search">Поиск по шпаргалке</label>' +
+      '<input id="cheat40Search" type="search" placeholder="Юнит, оружие, способность, правило…">' +
+      forces + '<p id="cheat40Empty" role="status" hidden></p></div></div>';
+    var groups = Array.prototype.map.call(host.querySelectorAll('.cheat40-force'), function (force) {
+      return {
+        node: force,
+        title: force.querySelector('h2').textContent.toLowerCase(),
+        units: Array.prototype.map.call(force.querySelectorAll('.cheat40-unit'), function (unit) {
+          return { node: unit, text: unit.textContent.toLowerCase(), open: false };
+        })
+      };
+    });
+    var search = $('#cheat40Search', host);
+    var empty = $('#cheat40Empty', host);
+    var searching = false;
+    search.oninput = function () {
+      var query = search.value.toLowerCase().trim();
+      var words = query.split(/\s+/);
+      var found = false;
+      groups.forEach(function (force) {
+        var shown = false;
+        force.units.forEach(function (unit) {
+          var match = !query || words.every(function (word) {
+            return unit.text.indexOf(word) !== -1 || force.title.indexOf(word) !== -1;
+          });
+          if (query && !searching) unit.open = unit.node.open;
+          if (query || searching) unit.node.open = query ? match : unit.open;
+          unit.node.hidden = !match;
+          shown = shown || match;
+        });
+        force.node.hidden = !shown;
+        found = found || shown;
+      });
+      searching = !!query;
+      empty.hidden = found;
+      empty.textContent = query ? 'Ничего не найдено.' : 'В ростере пока нет даташитов и правил.';
+    };
+    search.oninput();
+  }
+
   // ================================================================ 6. ЛИСТ И ПЕЧАТЬ (PRETTY VIEW)
-  function renderPrintView(host) {
+  function armySheet(host) {
     if (!ed.printData) {
       try { ed.printData = api('printView'); } catch (err) {
         host.innerHTML = '<div class="scroll-page"><div style="color:var(--bad)">' + esc(err.message) + '</div></div>';
-        return;
       }
     }
-    var p = ed.printData;
+    return ed.printData;
+  }
+
+  function renderPrintView(host) {
+    var p = armySheet(host);
+    if (!p) return;
     var o = ed.printOpts;
 
     var forcesHtml = (p.forces || []).map(function (f) {
@@ -1919,10 +2040,13 @@
             }).join('') + '</ul>';
           }
           var profHtml = '';
-          if (o.stats && !o.compact && u.profiles && u.profiles.length) {
-            profHtml = '<div style="margin-top:8px">' + u.profiles.map(function (sec) {
-              return renderProfileSection(sec);
-            }).join('') + '</div>';
+          if (o.stats && !o.compact) {
+            if (u.sheet40) profHtml = renderSheet40(u.sheet40, true);
+            else if (u.profiles && u.profiles.length) {
+              profHtml = '<div style="margin-top:8px">' + u.profiles.map(function (sec) {
+                return renderProfileSection(sec);
+              }).join('') + '</div>';
+            }
           }
           var rline = (u.rules && u.rules.length) ? '<div style="font-size:11.5px;color:var(--muted);margin-top:6px"><b>Правила:</b> ' + esc(u.rules.join(', ')) + '</div>' : '';
           return '<div class="ps-unit">' +
