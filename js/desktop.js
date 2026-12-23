@@ -1510,6 +1510,14 @@
             itemsHtml = '<div class="grp-body">' + row.items.map(function (it) {
               if (it.head) return '<div class="grp-subhead" style="padding-left:' + (8 + (it.depth || 0) * 10) + 'px">' + esc(it.head) + '</div>';
               var pad = (it.depth || 0) * 10;
+              if (it.locked || it.mode === 'locked') {
+                return '<div class="opt-row locked" style="cursor:not-allowed;opacity:.55;margin-left:' + pad + 'px" title="' + esc(it.sub || '') + '">' +
+                  '<span class="opt-check"></span>' +
+                  '<span class="opt-name">' + esc(it.name) + (it.sub ? '<br><small style="color:var(--muted);font-size:11px">' + esc(it.sub) + '</small>' : '') + '</span>' +
+                  (it.cost ? '<span class="opt-cost">' + esc(it.cost) + '</span>' : '') +
+                  (it.info ? '<button class="icon-mini" data-opt-info="' + esc(it.info) + '" data-opt-name="' + esc(it.name) + '" title="Описание"><span class="ico">' + svgIco('info') + '</span></button>' : '') +
+                '</div>';
+              }
               if (it.mode === 'step') {
                 var hi2 = it.max < 0 ? 999 : it.max;
                 return '<div class="opt-row' + (it.count > 0 ? ' on' : '') + '" style="cursor:default;margin-left:' + pad + 'px">' +

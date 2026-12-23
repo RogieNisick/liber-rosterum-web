@@ -188,7 +188,7 @@
 <script src="js/feeds.js"></script>
 <script src="js/heraldmap.js"></script>
 <script src="js/herald.js"></script>
-<script src="js/engine.js?v=4.84.2"></script>
+<script src="js/engine.js?v=4.84.3"></script>
 <script src="js/bsdata.js?v=4.84.2"></script>
 <script>
 (function () {
@@ -205,7 +205,7 @@
   var deskReady = window.LR_IS_DESKTOP
     ? loadScript('js/servoskull.js?v=4.84.2')
         .then(function () { return loadScript('js/desk-screens.js?v=4.83.0'); })
-        .then(function () { return loadScript('js/desktop.js?v=4.84.2'); })
+        .then(function () { return loadScript('js/desktop.js?v=4.84.3'); })
     : Promise.resolve();
   // На телефоне холст живёт прямо в body (как раньше); в ПК-версии — внутри рабочей области оболочки.
   if (!window.LR_IS_DESKTOP) document.body.insertBefore(document.getElementById('c'), document.body.firstChild);
