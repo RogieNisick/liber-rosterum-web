@@ -87,4 +87,5 @@ window.LR_TEXT = [
   "phrases.txt",
   "phrases_bold.txt",
   "phrases_warp.txt",
+  "rules40-dec26.txt",
 ];

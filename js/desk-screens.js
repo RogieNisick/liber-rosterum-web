@@ -1050,6 +1050,38 @@
   }
 
   function renderLibMainBody(activeBook, books, totalPages, d) {
+    var pdf = renderPdfLibrary(activeBook, books, totalPages, d);
+    if (currentSysKey() !== 'wh40k') return pdf;
+    var text = (window.LRTEXT || {})['rules40-dec26.txt'];
+    if (!text) return pdf;
+    function norm(s) {
+      return s.toLowerCase().replace(/[’']/g, '').replace(/[^a-zа-яё0-9]+/g, ' ').trim();
+    }
+    var query = norm(libSt.q || ''), groups = new Map(), count = 0;
+    text.trim().split(/\r?\n/).forEach(function (line) {
+      var row = line.split('\t');
+      if (row.length !== 6 || (query && !norm(row.slice(0, 4).join(' ') + ' ' + row[5]).includes(query))) return;
+      if (!groups.has(row[0])) groups.set(row[0], []);
+      groups.get(row[0]).push(row);
+      count++;
+    });
+    if (!count) return pdf;
+    var html = '<details class="card" style="padding:14px;margin-bottom:12px"' + (query ? ' open' : '') + '>' +
+      '<summary style="cursor:pointer;color:var(--gold-3);font-weight:bold">Правила, стратагемы и FAQ · 09.12.2026 · ' + count + '</summary>' +
+      '<p style="color:var(--muted)">Поправки GW v1.7 имеют приоритет над PDF. Нажмите на название, чтобы открыть оригинал.</p>';
+    groups.forEach(function (rows, faction) {
+      html += '<details style="padding:6px 0"' + (query && count <= 12 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:bold">' +
+        esc(faction) + ' · ' + rows.length + '</summary>';
+      rows.forEach(function (r) {
+        html += '<div style="padding:10px 14px;line-height:1.5"><a style="color:var(--gold-3)" target="_blank" rel="noopener noreferrer" href="' +
+          esc(r[4]) + '">' + esc(r[1] + ' · ' + r[2]) + ' ↗</a><br>' + esc(r[3]) + '</div>';
+      });
+      html += '</details>';
+    });
+    return html + '</details>' + pdf;
+  }
+
+  function renderPdfLibrary(activeBook, books, totalPages, d) {
     if ((libSt.q || '').trim().length >= 2) return renderLibHits();
     if (activeBook) {
       var toc = activeBook.toc || [];

@@ -697,6 +697,7 @@
             '</div>' +
             '<button class="ed-val-btn ' + valCls + '" id="edValBtn">' + valTxt + '</button>' +
             '<button class="btn btn-sm" id="edAddDetBtn"><span class="ico">' + svgIco('plus') + '</span>Детачмент</button>' +
+            (r.canAddRootForce ? '<button class="btn btn-sm" id="edAddRootBtn">Прочие силы</button>' : '') +
             '<div class="menu-wrap">' +
               '<button class="btn btn-sm btn-ghost" id="edMoreBtn" title="Экспорт и действия"><span class="ico">' + svgIco('export') + '</span>Экспорт / Ещё</button>' +
               '<div class="drop-menu" id="edDropMenu" hidden>' +
@@ -750,6 +751,7 @@
     var pb = $('#edPtsBox', deskApp); if (pb) pb.addEventListener('click', openRenameModal);
     var vb = $('#edValBtn', deskApp); if (vb) vb.addEventListener('click', openIssuesModal);
     var ad = $('#edAddDetBtn', deskApp); if (ad) ad.addEventListener('click', function () { openDetModal(null, null, false); });
+    var ar = $('#edAddRootBtn', deskApp); if (ar) ar.addEventListener('click', openRootForceModal);
     Array.prototype.forEach.call(deskApp.querySelectorAll('[data-ed-tab]'), function (t) {
       t.addEventListener('click', function () {
         ed.tab = t.getAttribute('data-ed-tab');
@@ -2290,6 +2292,50 @@
     };
   }
 
+  function submitDetachment(cmd, args) {
+    try {
+      var res = api(cmd, args);
+      ed.roster = res.roster;
+      if (res.forceId != null) ed.activeForceId = res.forceId;
+      ed.slotFilter = null; ed.slotFilterName = ''; ed.printData = null;
+      closeModal();
+      updateEditorHeaderOnly();
+      if (res.openPicker) ed.stageMode = 'catalog';
+      if (res.openPicker && ed.tab !== 'edit') {
+        ed.tab = 'edit';
+        renderEditorFull();
+      } else if (ed.tab === 'edit') {
+        renderTreeColumn();
+        renderStage();
+      } else {
+        renderEditorBody();
+      }
+      if (res.toast) toast(res.toast);
+    } catch (err) { toast(err.message); }
+  }
+
+  function openRootForceModal() {
+    var roots;
+    try { roots = api('rootForces'); } catch (err) { toast(err.message); return; }
+    openModal(
+      '<button class="modal-close" data-modal-close>✕</button>' +
+      '<h3>Прочие силы</h3>' +
+      '<div class="modal-list">' + roots.map(function (it, index) {
+        return '<button class="modal-row" data-root-force="' + index + '">' +
+          '<div><div style="font-weight:700">' + esc(it.name) + '</div>' +
+          (it.sub ? '<div style="font-size:11.5px;color:var(--gold)">' + esc(it.sub) + '</div>' : '') +
+          '</div><span class="ico" style="color:var(--muted)">' + svgIco('chevron') + '</span></button>';
+      }).join('') + '</div>', 'rootforce', true);
+    Array.prototype.forEach.call(modalRoot.querySelectorAll('[data-root-force]'), function (b) {
+      b.onclick = function () {
+        var root = roots[Number(b.getAttribute('data-root-force'))];
+        if (root.kind === 'allied' || root.kind === 'low') openDetFactionPicker(null, ed.roster.cat, root);
+        else if (root.kind === 'knight') submitDetachment('addAlliedKnight');
+        else submitDetachment('addRootForce', { i: root.i });
+      };
+    });
+  }
+
   function openDetModal(parentForceId, catId, asAlly) {
     var data;
     try { data = api('detSheet', { force: parentForceId, cat: catId, asAlly: !!asAlly }); }
@@ -2326,41 +2372,20 @@
     var cf = $('#btnChangeDetFac', modalRoot);
     if (cf) cf.onclick = function () { openDetFactionPicker(parentForceId, data.cat); };
     var kn = $('#btnAddKnight', modalRoot);
-    if (kn) kn.onclick = function () {
-      try {
-        var res = api('addAlliedKnight');
-        ed.roster = res.roster;
-        if (res.forceId != null) ed.activeForceId = res.forceId;
-        ed.slotFilter = null; ed.slotFilterName = ''; ed.printData = null;
-        closeModal();
-        updateEditorHeaderOnly();
-        renderCatalogForceSelect();
-        renderCatalogColumn();
-        renderTreeColumn();
-        toast('Добавлен союзный рыцарь Questoris Familia');
-      } catch (err) { toast(err.message); }
-    };
+    if (kn) kn.onclick = function () { submitDetachment('addAlliedKnight'); };
     Array.prototype.forEach.call(modalRoot.querySelectorAll('[data-det-i]'), function (btn) {
       btn.onclick = function () {
-        try {
-          var res = api('detAdd', { force: parentForceId, cat: data.cat, asAlly: data.asAlly, i: Number(btn.getAttribute('data-det-i')) });
-          ed.roster = res.roster;
-          if (res.forceId != null) ed.activeForceId = res.forceId;
-          ed.slotFilter = null; ed.slotFilterName = ''; ed.printData = null;
-          closeModal();
-          updateEditorHeaderOnly();
-          renderCatalogForceSelect();
-          renderCatalogColumn();
-          renderTreeColumn();
-          if (res.toast) toast(res.toast);
-        } catch (err) { toast(err.message); }
+        submitDetachment('detAdd', { force: parentForceId, cat: data.cat, asAlly: data.asAlly, i: Number(btn.getAttribute('data-det-i')) });
       };
     });
   }
 
-  function openDetFactionPicker(parentForceId, currentCat) {
+  function openDetFactionPicker(parentForceId, currentCat, root) {
+    var lordOfWar = root && root.kind === 'low';
+    var allyOnly = root && root.kind === 'allied';
     var list = [];
-    try { list = api('detFactions', { current: currentCat }); } catch (err) { toast(err.message); return; }
+    try { list = api('detFactions', { lordOfWar: !!lordOfWar }); } catch (err) { toast(err.message); return; }
+    if (allyOnly) list = list.filter(function (f) { return f.asAlly; });
     var lastSec = '';
     var rows = list.map(function (f) {
       var sh = f.section !== lastSec ? '<div class="grp-subhead" style="margin-top:8px">' + esc(f.section) + '</div>' : '';
@@ -2373,13 +2398,19 @@
     }).join('');
     openModal(
       '<button class="modal-close" data-modal-close>✕</button>' +
-      '<div class="modal-cap">Фракция детачмента</div><h3>Выберите основную армию или союзника</h3>' +
+      '<h3>' + (lordOfWar ? 'Фракция Лорда войны' : allyOnly ? 'Фракция союзника' : 'Выберите основную армию или союзника') + '</h3>' +
       '<div class="modal-list">' + rows + '</div>' +
       '<div class="modal-actions"><button class="btn btn-ghost btn-sm" id="dfBack">← Назад</button></div>', 'detfac', true);
-    $('#dfBack', modalRoot).onclick = function () { openDetModal(parentForceId, currentCat, false); };
+    $('#dfBack', modalRoot).onclick = function () {
+      if (root) openRootForceModal();
+      else openDetModal(parentForceId, currentCat, false);
+    };
     Array.prototype.forEach.call(modalRoot.querySelectorAll('[data-df-id]'), function (b) {
       b.onclick = function () {
-        openDetModal(b.getAttribute('data-df-ally') === '1' ? null : parentForceId, b.getAttribute('data-df-id'), b.getAttribute('data-df-ally') === '1');
+        var cat = b.getAttribute('data-df-id');
+        var asAlly = b.getAttribute('data-df-ally') === '1';
+        if (lordOfWar) submitDetachment('addRootForce', { i: root.i, cat: cat });
+        else openDetModal(asAlly ? null : parentForceId, cat, asAlly);
       };
     });
   }
