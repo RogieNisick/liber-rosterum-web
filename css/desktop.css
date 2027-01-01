@@ -1027,6 +1027,8 @@ html.desk .cat-card:hover .cat-row-add { background: var(--sys-soft); border-col
 html.desk .slot-filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 12px; background: var(--sys-soft); border: 1px solid var(--sys-line); color: var(--sys); font-size: 11.5px; font-weight: 600; }
 
 html.desk .force-card { margin-bottom: 14px; border-radius: 10px; overflow: hidden; }
+html.desk .tree-root-btn { width: 100%; justify-content: center; margin: 2px 0 12px; padding: 10px 12px; border-style: dashed; }
+html.desk .org-root-actions { display: flex; justify-content: center; margin-top: 16px; }
 html.desk .force-card.active-force { border-color: var(--sys-line); box-shadow: 0 0 0 1px var(--sys-soft), 0 10px 26px rgba(0, 0, 0, .4); }
 html.desk .force-card.is-child { margin-left: 14px; }
 html.desk .force-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--panel-2); border-bottom: 1px solid var(--line-soft); border-left: 4px solid var(--fac-accent, var(--gold)); cursor: pointer; }

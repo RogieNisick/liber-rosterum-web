@@ -697,7 +697,7 @@
             '</div>' +
             '<button class="ed-val-btn ' + valCls + '" id="edValBtn">' + valTxt + '</button>' +
             '<button class="btn btn-sm" id="edAddDetBtn"><span class="ico">' + svgIco('plus') + '</span>Детачмент</button>' +
-            (r.canAddRootForce ? '<button class="btn btn-sm" id="edAddRootBtn">Прочие силы</button>' : '') +
+            (r.canAddRootForce ? '<button class="btn btn-sm" id="edAddRootBtn" title="Союзники, рыцари, Лорд войны и прочие силы">Прочие силы</button>' : '') +
             '<div class="menu-wrap">' +
               '<button class="btn btn-sm btn-ghost" id="edMoreBtn" title="Экспорт и действия"><span class="ico">' + svgIco('export') + '</span>Экспорт / Ещё</button>' +
               '<div class="drop-menu" id="edDropMenu" hidden>' +
@@ -847,11 +847,7 @@
       renderStage();
     };
     var bd = $('#btnAddDetQuick', host);
-    if (bd) bd.onclick = function () {
-      var fid = pickDefaultForceId(ed.roster);
-      var f0 = (ed.roster && ed.roster.forces || [])[0];
-      openDetModal(fid, f0 ? f0.catId : '', false);
-    };
+    if (bd) bd.onclick = function () { openDetModal(null, null, false); };
 
     syncArmyHeadButtons();
     renderTreeColumn();
@@ -1150,10 +1146,17 @@
       '</div>';
     }).join('');
 
+    if (ed.roster.canAddRootForce) {
+      html += '<button class="btn tree-root-btn" id="btnTreeRootForce" title="Добавить союзную армию, рыцаря или Lord of War">' +
+        '<span class="ico">' + svgIco('plus') + '</span>Союзники, Лорд войны и прочие силы</button>';
+    }
+
     body.innerHTML = html;
     body.scrollTop = prevScroll;
 
     body.onclick = function (e) {
+      var trf = e.target.closest('#btnTreeRootForce');
+      if (trf) { openRootForceModal(); return; }
       var fau = e.target.closest('[data-force-add-u]');
       if (fau) {
         e.stopPropagation();
@@ -1881,9 +1884,15 @@
               (c.mark === 2 ? '<span class="tag-prime">Prime</span>' : c.mark === 1 || c.mark === 3 ? '<span class="tag-lb">LB</span>' : '') +
             '</div>';
           }).join('') + '</div></div>';
-      }).join('') + '</div></div>';
+      }).join('') +
+      (ed.roster.canAddRootForce
+        ? '<div class="org-root-actions"><button class="btn" data-org-root="1"><span class="ico">' + svgIco('plus') + '</span>Союзники, Лорд войны и прочие силы</button></div>'
+        : '') +
+      '</div></div>';
 
     host.onclick = function (e) {
+      var orf = e.target.closest('[data-org-root]');
+      if (orf) { openRootForceModal(); return; }
       var os = e.target.closest('[data-org-sel]');
       if (os) {
         ed.tab = 'edit';
@@ -2300,8 +2309,10 @@
       ed.slotFilter = null; ed.slotFilterName = ''; ed.printData = null;
       closeModal();
       updateEditorHeaderOnly();
-      if (res.openPicker) ed.stageMode = 'catalog';
-      if (res.openPicker && ed.tab !== 'edit') {
+      var addedForce = (ed.roster && ed.roster.forces || []).filter(function (f) { return f.id === ed.activeForceId; })[0];
+      var openCat = !!(res.openPicker || (cmd === 'addRootForce' && addedForce && !addedForce.container));
+      if (openCat) ed.stageMode = 'catalog';
+      if (openCat && ed.tab !== 'edit') {
         ed.tab = 'edit';
         renderEditorFull();
       } else if (ed.tab === 'edit') {
@@ -2319,7 +2330,7 @@
     try { roots = api('rootForces'); } catch (err) { toast(err.message); return; }
     openModal(
       '<button class="modal-close" data-modal-close>✕</button>' +
-      '<h3>Прочие силы</h3>' +
+      '<div class="modal-cap">Союзники, рыцари, Лорд войны и т. п.</div><h3>Прочие силы</h3>' +
       '<div class="modal-list">' + roots.map(function (it, index) {
         return '<button class="modal-row" data-root-force="' + index + '">' +
           '<div><div style="font-weight:700">' + esc(it.name) + '</div>' +
@@ -2343,6 +2354,7 @@
     var roots = [];
     if (!ed.roster.is40k) { try { roots = api('rootForces'); } catch (e) { } }
     var hasKnight = roots.some(function (x) { return x.kind === 'knight'; });
+    var lowRoot = roots.filter(function (x) { return x.kind === 'low'; })[0] || null;
 
     var itemsHtml = data.empty
       ? '<div style="padding:18px;text-align:center;color:var(--muted)">' + esc(data.empty) + '</div>'
@@ -2358,10 +2370,11 @@
     openModal(
       '<button class="modal-close" data-modal-close>✕</button>' +
       '<div class="modal-cap">Структура армии</div><h3>Добавить детачмент</h3>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:9px;background:var(--bg1);border:1px solid var(--line);border-left:4px solid ' + esc(data.accent) + ';margin-bottom:12px">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:9px;background:var(--bg1);border:1px solid var(--line);border-left:4px solid ' + esc(data.accent) + ';margin-bottom:12px">' +
         '<div><div style="font-size:11px;color:var(--gold);text-transform:uppercase;font-weight:700">' + esc(data.role) + '</div>' +
         '<div style="font-size:15px;font-weight:700">' + esc(data.short) + '</div></div>' +
-        '<div style="display:flex;gap:6px">' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
+          (lowRoot ? '<button class="btn btn-xs" id="btnAddLow">+ Лорд войны</button>' : '') +
           (hasKnight ? '<button class="btn btn-xs" id="btnAddKnight">+ Союзный рыцарь</button>' : '') +
           (data.canChangeFaction ? '<button class="btn btn-xs btn-gold" id="btnChangeDetFac">Сменить фракцию / Союзник</button>' : '') +
         '</div>' +
@@ -2371,6 +2384,8 @@
 
     var cf = $('#btnChangeDetFac', modalRoot);
     if (cf) cf.onclick = function () { openDetFactionPicker(parentForceId, data.cat); };
+    var lw = $('#btnAddLow', modalRoot);
+    if (lw && lowRoot) lw.onclick = function () { openDetFactionPicker(null, ed.roster.cat, lowRoot); };
     var kn = $('#btnAddKnight', modalRoot);
     if (kn) kn.onclick = function () { submitDetachment('addAlliedKnight'); };
     Array.prototype.forEach.call(modalRoot.querySelectorAll('[data-det-i]'), function (btn) {
